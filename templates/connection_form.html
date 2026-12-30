@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Record relationship{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+{% if editing %}<h1>Record relationship context</h1><p class="lead">Add or correct reported context without changing the people or the original source. The previous recorded context remains in private history.</p>{% else %}<h1>Record a relationship</h1><p class="lead">Record adoption, care, a distinct union period or a relationship explicitly recognized by this family. Only the reviewed broad information will be shared.</p>{% endif %}
+<section class="sheet stack"><form method="post" class="stack" novalidate>{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<div data-relationship-field="{{ field.name }}">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
+<button class="primary">Review relationship</button></form></section></main>
+<script src="/assets/connection-form.js" defer></script>
+{% endblock %}

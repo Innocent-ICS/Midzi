@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Workspaces{% endblock %}
+{% block content %}
+  <main class="page">
+    <div class="heading">
+      <h1>Your workspaces</h1>
+      <a class="primary" href="{% url 'new-workspace' %}">{% include 'icon.html' with icon='plus' %}New workspace</a>
+    </div>
+    <div class="rows">
+      {% for membership in memberships %}
+        <a class="row" href="{{ membership.workspace.get_absolute_url }}">
+          <span class="thumbnail"></span>
+          <span><strong>{{ membership.workspace.name }}</strong><small>Private · {{ membership.get_role_display }}</small></span>
+          {% include 'icon.html' with icon='right' %}
+        </a>
+      {% endfor %}
+    </div>
+    <div class="access-actions"><a class="quiet" href="{% url 'join' %}">Join a family</a><a class="quiet" href="{% url 'restore-archive' %}">Restore a private archive</a></div>
+    <button class="quiet install" hidden type="button">{% include 'icon.html' with icon='install' %}Install app</button>
+  </main>
+{% endblock %}

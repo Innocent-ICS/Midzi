@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Review {{ label|lower }}{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  <h1>Review change</h1><p class="lead">{{ label }} · {% if current %}{{ current.name }}{% else %}Recorded relationship{% endif %}</p>
+  <div class="stack">
+    {% if proposed %}
+    <section class="sheet stack"><h2>What will change</h2>
+      {% for item in changed %}<div class="review-diff"><strong>{{ item.field }}</strong><div><small>Before</small><p>{{ item.before|default_if_none:"Unknown" }}</p></div><div class="diff-after"><small>After</small><p>{{ item.after|default_if_none:"Unknown" }}</p></div></div>{% empty %}<p>No profile fields will change.</p>{% endfor %}
+      {% if visibility_changed %}<p class="notice" role="status">This correction changes which details are shown in the family view. Review the new family preview below.</p>{% endif %}
+    </section>
+    <div class="review-comparison">
+    <section class="sheet stack"><h2>Before · Revision {{ current.number }}</h2><p>{{ current.name }}</p>{% include 'details.html' with fields=current.shared %}</section>
+    <section class="sheet stack"><h2>New family view · {{ proposed.name }}</h2>{% include 'details.html' with fields=proposed.shared %}</section>
+    <section class="sheet stack"><h2>Previous private details</h2>{% include 'details.html' with fields=current.private %}</section>
+    <section class="sheet stack"><h2>New private details</h2>{% include 'details.html' with fields=proposed.private %}</section>
+    </div>
+    {% endif %}
+    {% if affected %}<section class="sheet"><h2>Connections affected</h2>{% for item in affected %}<div class="access-row">{{ item.name }}{% if item.archived %}<small>Previously unlinked</small>{% elif item.other_archived %}<small>Other person archived</small>{% endif %}</div>{% endfor %}</section>{% endif %}
+    <section class="sheet stack"><h2>Reason</h2><p>{{ reason }}</p><p class="muted">This action keeps accepted history and can be reviewed later.</p>
+      <form method="post" class="stack">{% csrf_token %}
+        {% if proposed.inconsistent %}<label class="check"><input type="checkbox" name="acknowledge">Keep this account even though the death year precedes the birth year.</label>{% endif %}
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <div class="actions"><button name="action" value="confirm" class="primary">{{ confirm_label }}</button><button name="action" value="cancel" class="quiet">Cancel</button></div>
+      </form>
+    </section>
+  </div>
+</main>
+{% endblock %}

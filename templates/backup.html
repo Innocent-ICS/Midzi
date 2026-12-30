@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Private backup{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  <h1>Private backup</h1><p class="lead">Keep a recoverable copy of the accepted family records, including archived people, unlinked relationships and historical evidence.</p>
+  <div class="stack">
+    <section class="sheet stack"><h2>Included</h2><p>People, recorded relationships, private notes, accepted revisions, visibility, approved contribution history, life accounts, approved stories and historical portraits, content-free erasure receipts, reviewed relationship context, family-head designations and historical evidence, reviewed descriptors and recognition categories, approved scoped term decisions, published vocabulary definitions and edition history, saved family selections, exact reviewed joins, per-family edition choices archived combined views, all reviewed effective-date accounts, and all reviewed place records and history.</p>
+      <h2>Not included</h2><p>Passwords, current memberships, invitations, sessions and pending or unapproved submissions. The original family and its access rules remain unchanged.</p>
+    </section>
+    <section class="sheet stack"><h2>Keep the file private</h2><p>The downloaded archive includes sensitive information visible only to stewards. Store it securely; the checksum detects accidental damage but does not encrypt the file.</p>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" class="stack">{% csrf_token %}<button name="action" value="download" class="primary">{% include 'icon.html' with icon='lock' %}Download private archive</button></form>
+    </section>
+    {% if erasures %}<section class="sheet stack"><h2>Recent erasures</h2><p class="muted">Content-free receipts only. Full history is included in private backups.</p>{% for receipt in erasures %}<div class="access-row"><strong>{{ receipt.get_kind_display }} erased</strong><small>{{ receipt.target_logical_id|stringformat:"s"|slice:":8" }} · {{ receipt.created_at|date:"j M Y, H:i" }}</small></div>{% endfor %}</section>{% endif %}
+    <a class="quiet" href="{% url 'restore-archive' %}">Restore a private copy</a>
+  </div>
+</main>
+{% endblock %}

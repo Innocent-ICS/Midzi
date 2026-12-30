@@ -1,0 +1,63 @@
+import {test,expect} from '@playwright/test'
+import {randomUUID} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+
+test('MID-501 • reviewed branch membership, explicit exclusions and private adoption policies',async({page,browser},info)=>{
+  test.setTimeout(120000)
+  const password=randomUUID()
+  const f=JSON.parse(execFileSync('uv',['run','--locked','python','tools/seed-vocabulary-fixture.py'],{
+    env:{...process.env,MIDZI_FIXTURE_PASSWORD:password},encoding:'utf8'
+  }).trim().split('\n').at(-1))
+  const field=(p,n)=>p.getByLabel(n,{exact:true}),btn=(p,n)=>p.getByRole('button',{name:n,exact:true}),link=(p,n)=>p.getByRole('link',{name:n,exact:true})
+  async function sign(p,email){
+    await p.goto('/sign-in/');await field(p,'Email address').fill(email);await field(p,'Password').fill(password)
+    await btn(p,'Sign in').click();await expect(p.getByRole('heading',{name:'Your workspaces'})).toBeVisible()
+  }
+  async function capture(p,n){
+    await p.evaluate(()=>document.fonts.ready)
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+    await p.screenshot({path:info.outputPath(n+'.png'),fullPage:true})
+  }
+  await sign(page,f.owner_email)
+  await page.goto(f.workspace);await link(page,'Saved families').click();await link(page,'Create family selection').click()
+  await field(page,'Family name').fill('Fictional Tendai branch')
+  await field(page,'Root person').selectOption(f.people.tendai)
+  await field(page,'Birth').check()
+  await field(page,'Explicit inclusions (optional)').selectOption(f.people.joe)
+  await field(page,'Explicit exclusions (optional)').selectOption(f.people.rudo)
+  await field(page,'Share this family selection with relatives').check()
+  await field(page,'Reason (private)').fill('Fictional selection review')
+  await capture(page,'selection-builder')
+  await btn(page,'Preview family selection').click()
+  await expect(page.locator('.selection-member')).toHaveCount(7)
+  await expect(page.getByText(/Via Rudo \(excluded from this view\)/)).toBeVisible()
+  await capture(page,'selection-review')
+  await btn(page,'Confirm and save family').click()
+  const detail=page.url()
+  await expect(page.getByRole('heading',{name:'Fictional Tendai branch'})).toBeVisible()
+  const relative=await browser.newPage({baseURL:'http://127.0.0.1:8765',viewport:info.project.use.viewport,isMobile:info.project.name!=='desktop',hasTouch:info.project.name!=='desktop'})
+  await sign(relative,f.email);await relative.goto(detail)
+  await expect(relative.locator('.selection-member')).toHaveCount(7)
+  await expect(relative.getByText('Fictional selection review',{exact:true})).not.toBeVisible()
+  await link(relative,'View family tree').click()
+  await expect(relative.locator('.tree-person-row')).toHaveCount(7)
+  await expect(relative.locator('.tree-person-row').filter({hasText:'Rudo'})).toHaveCount(0)
+  await capture(relative,'selection-tree')
+  const selection=new URL(relative.url()).searchParams.get('selection')
+  await relative.goto(f.workspace+'directory/?selection='+selection+'&focus='+f.people.tendai)
+  await expect(relative.locator('.directory-row').filter({hasText:'Rudo'})).toContainText('Outside saved family')
+  await capture(relative,'directory-scope')
+  await page.goto(f.workspace+'selections/new/')
+  await field(page,'Family name').fill('Fictional private adoption')
+  await field(page,'Root person').selectOption(f.people.simba)
+  await field(page,'Generation depth').selectOption('1')
+  await field(page,'Adoptive').check()
+  await field(page,'Not recorded').check()
+  await field(page,'Reason (private)').fill('Fictional private origin policy')
+  await btn(page,'Preview family selection').click()
+  await expect(page.locator('.selection-member')).toHaveCount(2)
+  await expect(page.locator('.selection-member').filter({hasText:'Ari'})).toBeVisible()
+  await btn(page,'Confirm and save family').click()
+  await expect((await relative.goto(page.url())).status()).toBe(404)
+  await relative.close()
+})

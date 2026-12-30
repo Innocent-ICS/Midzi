@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Connection paths{% endblock %}
+{% block content %}
+<main class="page path-page">
+  <nav class="history-back-links" aria-label="Return navigation">{% if return_tree %}<a class="back" href="{{ return_tree }}">{% include 'icon.html' with icon='back' %}{% if return_network %}Return to network{% else %}Return to tree{% endif %}</a>{% endif %}{% if return_family %}<a class="back" href="{{ return_family }}">← Return to family list</a>{% endif %}<a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a></nav>
+  <h1>How are they connected?</h1><p class="lead">Follow recorded relationships between two people, without assuming ancestry or family terms.</p>
+  {% include "history_controls.html" %}
+  <form method="get" class="sheet stack path-form">
+    <input type="hidden" name="path_form" value="1">{% for key,value in family_state.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <div class="path-endpoints">
+      <div><label for="path-from">From</label><select name="path_from" id="path-from" required><option value="">Choose a person</option>{% if from_unavailable %}<option value="{{ query.path_from }}" selected>Selected person unavailable</option>{% endif %}{% for p in options %}<option value="{{ p.id }}"{% if p.id|stringformat:"s" == query.path_from %} selected{% endif %}>{{ p.name }}{% if p.aliases %} · {{ p.aliases }}{% endif %} · {{ p.reference }}</option>{% endfor %}</select></div>
+      <div><label for="path-to">To</label><select name="path_to" id="path-to" required><option value="">Choose a person</option>{% if to_unavailable %}<option value="{{ query.path_to }}" selected>Selected person unavailable</option>{% endif %}{% for p in options %}<option value="{{ p.id }}"{% if p.id|stringformat:"s" == query.path_to %} selected{% endif %}>{{ p.name }}{% if p.aliases %} · {{ p.aliases }}{% endif %} · {{ p.reference }}</option>{% endfor %}</select></div>
+    </div>
+    <details class="path-filter"><summary><strong>Relationship filters</strong><span class="meta">{% for f in filters %}{% if f.checked %}{{ f.label }} · {% endif %}{% endfor %}Change</span></summary><fieldset class="path-policy"><legend class="sr-only">Recorded links to follow</legend>{% for f in filters %}<label><input type="checkbox" name="path_type" value="{{ f.key }}"{% if f.checked %} checked{% endif %}> {{ f.label }}</label>{% endfor %}</fieldset></details>
+    <div class="path-actions"><div><label for="path-depth">Maximum steps</label><select id="path-depth" name="path_depth">{% for n in depths %}<option value="{{ n }}"{% if n == query.path_depth %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div><button class="primary">Find connections</button></div>
+  </form>
+  {% if result %}
+  <section class="stack path-results" aria-live="polite">
+    <div class="path-result-heading"><h2>Recorded connection paths</h2>{% if result.status != "unavailable" %}<a class="quiet" href="?{{ reverse_query }}">Reverse direction</a>{% endif %}</div>
+    {% if result.status == "found" %}
+      <p class="muted">{{ result.paths|length }} {% if result.paths|length == 1 %}route{% else %}routes{% endif %} shown, shortest first. Each step has its own recorded evidence.</p>
+      {% if result.limited %}<p class="notice">{{ result.reason }} Other routes may exist. Try adjusting the link filters or hop limit.</p>{% endif %}
+      <div class="path-proof-grid">{% for path in result.paths %}<article class="sheet path-proof"><div class="path-route-heading"><h3>Route {{ forloop.counter }}</h3><span class="meta">{{ path.length }} hop{{ path.length|pluralize }}{% if path.uncertain %} · Date uncertain{% endif %}</span></div>
+      <ol class="path-chain">
+        {% for hop in path.hops %}
+          <li><div class="connection-main">{% include 'avatar.html' with person=hop.person %}<div><a href="{% url 'profile' workspace.pk hop.person.id %}?{{ path_query }}">{{ hop.person.name }}</a>{% if hop.person.aliases %}<small>{{ hop.person.aliases }}</small>{% endif %}</div></div>
+          {% if hop.step %}<div class="path-hop"><span class="path-arrow" aria-hidden="true">↓</span><div><strong>{{ hop.step.label }}</strong>{% if hop.step.uncertain %}<small>Date uncertain</small>{% endif %}{% if hop.step.basis %}<small>{{ hop.step.basis }} basis</small>{% endif %}{% if hop.step.role and hop.step.role != "Unspecified" %}<small>Recorded parent role: {{ hop.step.role }}</small>{% endif %}{% if hop.step.period %}<small>{{ hop.step.period }}</small>{% endif %}<a class="quiet" href="{% url 'relationship' workspace.pk hop.step.id %}?{{ path_query }}">Inspect evidence</a></div></div>{% endif %}</li>
+        {% endfor %}
+      </ol></article>{% endfor %}</div>
+    {% elif result.status == "same" %}<section class="sheet"><h3>Same person</h3><p>No relationship hops are needed. Choose a different second person to trace a connection.</p></section>
+    {% elif result.status == "limited" %}<section class="sheet"><h3>Search limit reached</h3><p>{{ result.reason }} No route has been found yet. Increase the hop limit or narrow the link types. This does not establish that the people are unrelated.</p></section>
+    {% elif result.status == "no_path" %}<section class="sheet"><h3>No visible path in this scope</h3><p>The recorded links in this view do not connect these people. Other records or a different link policy could change the result.</p></section>
+    {% else %}<section class="sheet"><h3>Person unavailable</h3><p>Choose two approved people in this family.</p></section>{% endif %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

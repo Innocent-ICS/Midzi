@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Review life account{% endblock %}
+{% block content %}
+<main class="page narrow">
+<a class="back" href="{{ person.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ profile.name }}</a>
+<h1>Review life account</h1>
+<p class="lead">One occurrence · {{ kind }}. {% if draft.claim %}This selects an existing account and keeps the earlier decisions.{% else %}This records a new preferred account and preserves all earlier accounts.{% endif %}</p>
+<div class="stack">
+<section class="sheet stack"><h2>Family view</h2>{% if draft.share %}<p><strong>{{ kind }}</strong> · {{ date_label }}</p>{% else %}<p>This account stays private.</p>{% endif %}</section>
+<section class="sheet stack"><h2>Stewards only</h2><p><strong>Original wording</strong><br>{{ draft.wording }}</p><p><strong>Recorded date</strong><br>{{ draft.exact_day|default:date_label }}</p><p><strong>Source</strong><br>{{ draft.source }}</p><p><strong>Preference reason</strong><br>{{ draft.reason }}</p></section>
+{% if stale %}<p class="error" role="alert">The person or event changed since you reviewed it. Return to the profile and review again.</p>{% else %}
+<form method="post"><div class="actions">{% csrf_token %}<button class="primary" name="action" value="confirm">Confirm life account</button><button class="quiet" name="action" value="cancel">Cancel</button></div></form>{% endif %}
+</div></main>
+{% endblock %}

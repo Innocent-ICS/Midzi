@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Propose portrait{% endblock %}
+{% block content %}
+<main class="page narrow">
+<a class="back" href="{% url 'portraits' workspace.pk person.pk %}">{% include 'icon.html' with icon='back' %}{{ name }}</a>
+<h1>Propose a portrait</h1><p class="lead">A steward will inspect the prepared square portrait before sharing it. The original file and its metadata are not retained.</p>
+<section class="sheet stack"><form enctype="multipart/form-data" method="post" class="stack" novalidate>{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}<div>{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}
+<button class="primary">Submit portrait for review</button></form></section>
+</main>
+{% endblock %}

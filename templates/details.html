@@ -1,0 +1,5 @@
+<dl>
+  {% for label, value in fields.items %}
+    <div><dt>{{ label }}</dt><dd>{{ value|default_if_none:"Unknown" }}</dd></div>
+  {% endfor %}
+</dl>

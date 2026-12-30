@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Confirm permanent erasure{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  <h1>Erase this {{ kind }} permanently?</h1>
+  <p class="lead">Erasure is different from archiving. This action removes the identified record and its private history. It cannot be undone in this workspace.</p>
+  <section class="sheet stack"><h2>What will be removed</h2><p><strong>{{ description }}</strong></p><dl class="details">{% for label,count in counts %}<div><dt>{{ label }}</dt><dd>{{ count }}</dd></div>{% endfor %}<div><dt>Linked people affected</dt><dd>{{ people }} · no people deleted</dd></div></dl><h3>Linked people</h3><ul>{% for person in names %}<li>{{ person.name }} · {{ person.ref }}</li>{% endfor %}</ul>
+  <p>Other independently recorded profile facts and unrelated stories or portraits will stay unchanged. Future backups omit the erased content. The app cannot recall previous backups, downloaded images, or restored copies.</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" class="stack">{% csrf_token %}<input type="hidden" name="operation" value="{{ operation }}"><label for="erase-confirm">Type ERASE to confirm</label><input id="erase-confirm" name="acknowledge" autocomplete="off" required><div class="actions"><button class="primary danger" type="submit">Erase permanently</button><a class="quiet" href="{{ workspace.get_absolute_url }}">Cancel</a></div></form>
+  </section>
+</main>
+{% endblock %}

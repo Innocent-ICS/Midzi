@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Restore a private copy{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{% url 'home' %}">{% include 'icon.html' with icon='back' %}Workspaces</a>
+  <h1>Restore a private copy</h1>
+  <p class="lead">Use a Midzi private archive you are authorized to possess. We verify the file before restoring it into a new workspace. Existing families are not changed.</p>
+  <section class="sheet stack">
+    <h2>Only you will have initial access</h2>
+    <p>Original family identities and accepted history are preserved within the copy. Earlier memberships and invitations do not transfer. Invite relatives again only if you choose.</p>
+    <form method="post" enctype="multipart/form-data" class="stack" novalidate>
+      {% csrf_token %}{{ form.operation }}{{ form.operation.errors }}
+      {{ form.non_field_errors }}
+      <div>{{ form.file.label_tag }}{{ form.file }}{{ form.file.errors }}<small>Midzi JSON archive · maximum 12 MiB</small></div>
+      <label class="check">{{ form.acknowledge }}{{ form.acknowledge.label }}</label>{{ form.acknowledge.errors }}
+      <div class="actions"><button class="primary">Restore new private copy</button><a class="quiet" href="{% url 'home' %}">Cancel</a></div>
+    </form>
+  </section>
+</main>
+{% endblock %}

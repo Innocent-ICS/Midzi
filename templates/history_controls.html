@@ -1,0 +1,13 @@
+<details class="sheet history-controls"{% if history_active or history_invalid %} open{% endif %}>
+  <summary><strong>Explore by year</strong><span class="history-current">{% if history_active %}End of {{ state.year }}{% else %}All recorded{% endif %}</span><span class="mode-change">Change</span></summary>
+  <form method="{% if history_form_post %}post{% else %}get{% endif %}" class="history-form" data-history-form data-network-form>
+    {% if history_form_post %}{% csrf_token %}<input type="hidden" name="q" value="{{ history_search }}">{% endif %}
+    {% for key,value in history_form_state.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <div><label for="history-year">Year</label><input id="history-year" name="year" type="number" min="1" max="9999" inputmode="numeric" placeholder="All recorded" value="{{ state.year|default:'' }}"></div>
+    <div><label for="history-uncertain">Uncertain dates</label><select name="uncertain" id="history-uncertain"><option value="show"{% if state.uncertain != 'hide' %} selected{% endif %}>Show marked</option><option value="hide"{% if state.uncertain == 'hide' %} selected{% endif %}>Hide uncertain</option></select></div>
+    <button class="primary">Show year</button>
+    {% if history_active or history_invalid %}{% if history_form_post %}<button class="quiet" name="clear_year" value="1" formnovalidate>All recorded</button>{% else %}<a class="quiet" data-history-reset href="?{{ history_reset_query }}">All recorded</a>{% endif %}{% endif %}
+  </form>
+  <a class="quiet" data-tree-return href="{% url 'history-compare' workspace.pk %}?{{ history_origin_query }}">Compare two years</a>
+  <p class="muted history-note">{% if history_active %}End-of-year view using currently reviewed evidence. People with uncertain dates are {% if state.uncertain == "hide" %}hidden{% else %}marked with ?{% endif %}. No records are changed.{% else %}Choose a year to see who was present and which relationships were active. Unknown or approximate dates are never guessed.{% endif %}</p>
+</details>

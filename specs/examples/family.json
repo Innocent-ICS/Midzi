@@ -1,0 +1,45 @@
+{
+  "scope": "example-family",
+  "people": {
+    "tariro":  { "name": "Tariro" },
+    "rudo":    { "name": "Rudo", "sex": "female" },
+    "farai":   { "name": "Farai", "sex": "male" },
+    "tendai":  { "name": "Tendai", "sex": "male" },
+    "joram":   { "name": "Joram", "sex": "male" },
+    "lindi":   { "name": "Lindi", "sex": "female" },
+    "chipo":   { "name": "Chipo", "sex": "female" },
+    "musa":    { "name": "Musa", "sex": "male" },
+    "maya":    { "name": "Maya", "sex": "female" },
+    "sara":    { "name": "Sara", "sex": "female" },
+    "ben":     { "name": "Ben", "sex": "male" },
+    "joe":     { "name": "Joe", "sex": "male" },
+    "simba":   { "name": "Simba", "sex": "male" },
+    "kuda":    { "name": "Kuda", "sex": "male" },
+    "tino":    { "name": "Tino", "sex": "male" },
+    "nyasha":  { "name": "Nyasha", "sex": "female" },
+    "kai":     { "name": "Kai" },
+    "ari":     { "name": "Ari", "sex": "male" }
+  },
+  "parents": [
+    { "id": "p01", "parent": "rudo",   "child": "tariro", "basis": "birth", "role": "mother" },
+    { "id": "p02", "parent": "farai",  "child": "tariro", "basis": "birth", "role": "father" },
+    { "id": "p03", "parent": "tendai", "child": "rudo",   "basis": "birth", "role": "father" },
+    { "id": "p04", "parent": "joram",  "child": "farai",  "basis": "birth", "role": "father" },
+    { "id": "p05", "parent": "lindi",  "child": "rudo",   "basis": "birth", "role": "mother" },
+    { "id": "p06", "parent": "chipo",  "child": "tendai", "basis": "birth" },
+    { "id": "p07", "parent": "chipo",  "child": "musa",   "basis": "birth" },
+    { "id": "p08", "parent": "maya",   "child": "chipo",  "basis": "birth" },
+    { "id": "p09", "parent": "maya",   "child": "sara",   "basis": "birth" },
+    { "id": "p10", "parent": "sara",   "child": "ben",    "basis": "birth" },
+    { "id": "p11", "parent": "tendai", "child": "simba",  "basis": "birth", "role": "father" },
+    { "id": "p12", "parent": "lindi",  "child": "simba",  "basis": "birth", "role": "mother" },
+    { "id": "p13", "parent": "joram",  "child": "kuda",   "basis": "birth", "role": "father" },
+    { "id": "p14", "parent": "simba",  "child": "tino",   "basis": "birth" },
+    { "id": "p15", "parent": "simba",  "child": "nyasha", "basis": "birth" },
+    { "id": "p16", "parent": "simba",  "child": "kai",    "basis": "birth" },
+    { "id": "p17", "parent": "simba",  "child": "ari",    "basis": "adoptive" }
+  ],
+  "recognized": [
+    { "id": "r01", "scope": "example-family", "kind": "extended sibling", "a": "tendai", "b": "joe" }
+  ]
+}

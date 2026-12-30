@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Add a person{% endblock %}
+{% block content %}
+  <main class="page narrow">
+    <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+    <h1>Add a person</h1>
+    <p class="lead">Leave any details you don’t know blank.</p>
+    <form method="post" class="stack" novalidate>
+      {% csrf_token %}
+      <section class="sheet stack">
+        <div>
+          {{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}
+          <label class="check">{{ form.placeholder }}{{ form.placeholder.label }}</label>
+        </div>
+        <div>{{ form.aliases.label_tag }}{{ form.aliases }}{{ form.aliases.errors }}</div>
+        <div>{{ form.status.label_tag }}{{ form.status }}{{ form.status.errors }}</div>
+        <div class="years">
+          <div>{{ form.birth_year.label_tag }}{{ form.birth_year }}{{ form.birth_year.errors }}</div>
+          <div>{{ form.death_year.label_tag }}{{ form.death_year }}{{ form.death_year.errors }}</div>
+        </div>
+      </section>
+      <section class="sheet stack">
+        <h2>{% include 'icon.html' with icon='lock' %}Stewards only</h2>
+        <div>{{ form.source.label_tag }}{{ form.source }}{{ form.source.errors }}</div>
+        <div>{{ form.private_note.label_tag }}{{ form.private_note }}{{ form.private_note.errors }}</div>
+      </section>
+      <div class="actions">
+        <button class="primary">Review profile{% include 'icon.html' with icon='right' %}</button>
+        <a class="quiet" href="{{ workspace.get_absolute_url }}">Cancel</a>
+      </div>
+    </form>
+  </main>
+{% endblock %}

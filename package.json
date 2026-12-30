@@ -1,0 +1,21 @@
+{
+  "name": "midzi",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Midzi mobile-first family tree PWA",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:spec": "node tools/check-spec.mjs",
+    "test": "node --test specs/examples/*.test.mjs",
+    "check": "npm run check:spec && npm test && npm run check:app",
+    "dev": "mkdir -p .uv-cache && MIDZI_ENV=local MIDZI_DB=.uv-cache/development.sqlite3 MIDZI_OUTBOX=.uv-cache/development-outbox uv run --locked python manage.py migrate --noinput && MIDZI_ENV=local MIDZI_DB=.uv-cache/development.sqlite3 MIDZI_OUTBOX=.uv-cache/development-outbox uv run --locked python manage.py runserver 127.0.0.1:8002",
+    "check:app": "uv run --locked python manage.py makemigrations --check --dry-run && uv run --locked python manage.py test && uv run --locked python tools/check-restart.py && uv run --locked python tools/check-r1-upgrade.py && uv run --locked python tools/check-r1-concurrent.py && uv run --locked python tools/check-r1-operational-recovery.py && uv run --locked python tools/check-local-isolation.py && uv run --locked python tools/check-r2-upgrade.py && uv run --locked python tools/check-r3-upgrade.py && uv run --locked python tools/check-r4-upgrade.py && uv run --locked python tools/check-r5-upgrade.py && uv run --locked python tools/check-r7-upgrade.py && uv run --locked python tools/check-r8-upgrade.py && uv run --locked python tools/check-r8-upgrade.py --from-r6",
+    "test:browser": "playwright test",
+    "owner": "sh tools/start-owner-preview.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0"
+  }
+}

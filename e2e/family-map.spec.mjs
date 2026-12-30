@@ -1,0 +1,47 @@
+import {test,expect} from '@playwright/test'
+import {randomUUID} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+test('MID-802 • same permitted map and list, coincident points and exact return',async({page},info)=>{
+  test.setTimeout(120000)
+  const password=randomUUID()
+  const f=JSON.parse(execFileSync('uv',['run','--locked','python','tools/seed-map-fixture.py'],{env:{...process.env,MIDZI_FIXTURE_PASSWORD:password},encoding:'utf8'}).trim().split('\n').at(-1))
+  const external=[]
+  page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:8765/'))external.push(r.url())})
+  await page.goto('/sign-in/')
+  await page.getByLabel('Email address',{exact:true}).fill(f.email)
+  await page.getByLabel('Password',{exact:true}).fill(password)
+  await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  await page.goto(f.workspace+'map/?map=1&focus='+f.focus+'&depth=2&z=1.3&x=12&year=1989&uncertain=show')
+  await expect(page.getByRole('heading',{name:'Family places',exact:true})).toBeVisible()
+  await expect(page.locator('.map-pin')).toHaveCount(1)
+  await expect(page.locator('[data-place-id]')).toHaveCount(3)
+  await expect(page.getByText('Historic locality, Zimbabwe',{exact:true})).toBeVisible()
+  expect(await page.content()).not.toContain('-17.825165')
+  expect(await page.content()).not.toContain('Fictional private address')
+  await page.getByRole('button',{name:'Fit places',exact:true}).click()
+  await page.getByRole('button',{name:'Pan east',exact:true}).click()
+  await page.evaluate(()=>document.fonts.ready)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  await page.screenshot({path:info.outputPath('map.png'),fullPage:true})
+  const pin=page.locator('.map-pin')
+  await pin.focus();await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading',{name:'Places at selected point'})).toBeVisible()
+  await expect(page.locator('[data-place-id]')).toHaveCount(2)
+  const state=new URL(page.url()).searchParams
+  await page.locator('[data-place-id]').first().getByRole('link',{name:'Inspect place'}).click()
+  await page.getByRole('link',{name:'← Return to map',exact:true}).click()
+  let restored=new URL(page.url()).searchParams
+  for(const key of ['map_lat','map_lon','map_zoom','map_cluster','year','focus','z'])expect(restored.get(key)).toBe(state.get(key))
+  await page.locator('[data-place-id]').first().getByRole('link',{name:'View tree',exact:true}).click()
+  await expect(page.locator('#tree-svg[data-ready=true]')).toBeVisible()
+  await page.getByRole('link',{name:'← Return to map',exact:true}).click()
+  restored=new URL(page.url()).searchParams
+  for(const key of ['map_lat','map_lon','map_zoom','map_cluster','year','focus','z'])expect(restored.get(key)).toBe(state.get(key))
+  await page.getByRole('link',{name:'Clear point selection',exact:true}).click()
+  await page.getByLabel('Find a name or place',{exact:true}).fill('Historic')
+  await page.getByRole('button',{name:'Apply filters',exact:true}).click()
+  await expect(page.locator('.map-pin')).toHaveCount(0)
+  await expect(page.locator('[data-place-id]')).toHaveCount(1)
+  expect(page.url()).not.toContain('Historic')
+  expect(external).toEqual([])
+})

@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{% url 'tree' workspace.pk %}">← Family tree</a><h1>{{ title }}</h1><p class="lead">Nothing changes until you confirm.</p>
+<section class="sheet stack"><h2>{{ summary }}</h2><p>{{ visibility }}</p><div><strong>Stewards only · evidence</strong><p>{{ source|default:"No additional source" }}</p></div>
+<form method="post" class="stack">{% csrf_token %}<button class="primary" name="action" value="confirm">Confirm</button><button class="quiet" name="action" value="cancel">Cancel</button></form></section></main>
+{% endblock %}

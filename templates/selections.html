@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}Saved families{% endblock %}{% block content %}
+<main class="page narrow"><a class="back" href="{{ workspace.get_absolute_url }}">← {{ workspace.name }}</a>
+<h1>Saved families</h1><p class="lead">Choose a branch or a named group of people without changing any recorded family relationships.</p>
+<div class="access-actions">{% if member.is_steward %}<a class="primary" href="{% url 'selection-new' workspace.pk %}">Create family selection</a>{% endif %}<a class="quiet" href="{% url 'groups' workspace.pk %}">Combined families</a></div>
+<div class="sheet stack">{% for family in page %}<div class="access-row"><div><a href="{% url 'selection-detail' workspace.pk family.selection_id %}">{{ family.name }}</a><small>Version {{ family.version }}{% if member.is_steward %} · {% if family.shared %}Shared{% else %}Private{% endif %}{% endif %}</small></div></div>{% empty %}<p>No saved family selections yet.</p>{% endfor %}</div>
+{% if page.has_other_pages %}<div class="access-actions">{% if page.has_previous %}<a class="quiet" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}Page {{ page.number }} of {{ page.paginator.num_pages }}{% if page.has_next %}<a class="quiet" href="?page={{ page.next_page_number }}">Next</a>{% endif %}</div>{% endif %}</main>{% endblock %}

@@ -1,0 +1,7 @@
+<section class="sheet stack">
+<div class="heading connection-heading"><h2>Life timeline</h2>{% if member.is_steward %}<a class="quiet" href="{% url 'life-prepare' workspace.pk record.person_id %}">Record life account</a>{% endif %}</div>
+<div class="access-actions"><a class="quiet" href="{% url 'new-story' workspace.pk %}?person={{ record.person_id }}">Record a story</a></div>
+{% for item in timeline %}
+{% include "life_item.html" %}
+{% empty %}<p class="muted">No life events recorded for this view.</p>{% endfor %}
+</section>

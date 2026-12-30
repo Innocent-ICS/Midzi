@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Archive place{% endblock %}
+{% block content %}<main class="page narrow"><a class="back" href="{% url 'place-detail' workspace.pk person.pk place.pk %}">← Place evidence</a><h1>Archive place</h1><p class="lead">The place will disappear from family views. Its original review history remains accessible to stewards.</p>
+<form class="sheet stack" method="post">{% csrf_token %}{{ form.non_field_errors }}<div>{{ form.reason.label_tag }}{{ form.reason }}{{ form.reason.errors }}</div><button class="primary">Review archive</button></form></main>{% endblock %}

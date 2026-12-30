@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ label }}{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  <h1>{{ label }}</h1>
+  {% if current %}<p class="lead">{{ current.name }}</p>{% endif %}
+  {% if action == 'archive-person' %}<p class="lead">This person and their active connections will disappear from ordinary family views. Their history and connected people's profiles stay intact.</p>
+  {% elif action == 'unlink' %}<p class="lead">Only this relationship will be removed from regular views. Both people and the recorded source stay intact.</p>
+  {% elif action == 'restore-person' %}<p class="lead">This person will return to the family. Previously unlinked relationships remain unlinked.</p>
+  {% elif action == 'restore-link' %}<p class="lead">Restore the recorded connection after validating the family graph.</p>
+  {% elif previous %}<p class="lead">A new revision will reuse the values in revision {{ previous.number }}. Original history stays intact.</p>
+  {% else %}<p class="lead">The existing accepted revision remains unchanged until you confirm the review.</p>{% endif %}
+  {% if affected %}
+    <section class="sheet"><h2>Affected connections</h2>{% for item in affected %}<div class="access-row">{{ item.name }}{% if item.archived %}<small>Previously unlinked</small>{% elif item.other_archived %}<small>Other person archived</small>{% endif %}</div>{% endfor %}</section>
+  {% endif %}
+  <section class="sheet stack recovery-sheet">
+    <form method="post" class="stack" novalidate>
+      {% csrf_token %}{% if previous %}<input type="hidden" name="revision" value="{{ previous.number }}">{% endif %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        {% if field.name == 'placeholder' %}<label class="check">{{ field }}{{ field.label }}</label>{{ field.errors }}
+        {% else %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}
+      {% endfor %}
+      <div class="actions"><button class="primary">Review change</button><a class="quiet" href="{{ workspace.get_absolute_url }}">Cancel</a></div>
+    </form>
+  </section>
+</main>
+{% endblock %}

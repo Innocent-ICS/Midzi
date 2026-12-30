@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Portrait review{% endblock %}
+{% block content %}
+<main class="page narrow">
+<a class="back" href="{% url 'portraits' workspace.pk person.pk %}">{% include 'icon.html' with icon='back' %}{{ name }}</a>
+<h1>Portrait proposal</h1><p class="meta">{{ status }}</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if member.is_steward %}<div class="access-actions"><a class="quiet danger" href="{% url 'erase-record' workspace.pk 'portrait' asset_id %}">Erase portrait</a></div><section class="sheet stack"><h2>Prepared portrait</h2><img class="portrait-preview" src="{% url 'portrait-candidate-image' workspace.pk person.pk asset_id %}" alt="Prepared square portrait for review"><p><strong>Submitted by:</strong> {{ author }}</p><p><strong>Private source:</strong> {{ source|default:"Unknown" }}</p>{% if reason %}<p><strong>Decision reason:</strong> {{ reason }}</p>{% endif %}
+{% if pending %}{% if stale %}<p class="notice">A newer portrait or person status exists. Submit a new candidate to approve it.</p>{% endif %}
+<form method="post" action="{% url 'review-portrait' workspace.pk person.pk asset_id %}" class="stack">{% csrf_token %}
+<label for="portrait-reason">Reason for decision</label><textarea id="portrait-reason" name="reason" maxlength="500" rows="2" required></textarea>
+<p class="muted">Approving shares this exact cropped image with family. Earlier portraits stay in private history.</p>
+<div class="actions">{% if not stale %}<button class="primary" name="action" value="approve">Approve portrait</button>{% endif %}<button class="quiet danger" name="action" value="decline">Decline portrait</button></div></form>{% endif %}</section>
+{% else %}<section class="sheet"><p>Only the status of your submission is visible until a steward publishes the portrait.</p></section>{% endif %}
+</main>
+{% endblock %}

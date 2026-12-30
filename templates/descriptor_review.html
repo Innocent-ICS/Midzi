@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Review descriptor{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{% url 'descriptor-prepare' workspace.pk person.person_id %}">← Edit descriptor</a><h1>Review descriptor</h1>
+<p class="lead">Nothing changes until you confirm.</p><section class="sheet stack"><h2>{{ person.name }}</h2>
+<p>Previous reported value: {% if current %}{{ current.get_value_display }} · {{ current.shared|yesno:"Shared,Private" }}{% else %}Not recorded{% endif %}</p>
+<p>New value: {{ data.value|capfirst }} · {{ data.shared|yesno:"Available to shared term rules,Stewards only" }}</p>
+<p><strong>Private source:</strong> {{ data.source }}</p>
+<form method="post" class="stack">{% csrf_token %}<button class="primary" name="action" value="confirm">Confirm descriptor</button><button class="quiet" name="action" value="cancel">Cancel</button></form></section></main>
+{% endblock %}

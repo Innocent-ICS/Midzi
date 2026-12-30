@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Place evidence{% endblock %}
+{% block content %}<main class="page narrow"><nav class="history-back-links" aria-label="Return navigation">
+{% include "comparison_return.html" %}{% include "map_return.html" %}
+{% if return_tree %}<a class="back" href="{{ return_tree }}">← Return to {% if return_network %}network{% else %}tree{% endif %}</a>{% endif %}
+<a class="back" href="{{ person.get_absolute_url }}{% if evidence_query %}?{{ evidence_query }}{% endif %}">← Return to person</a>
+</nav><h1>{{ record.kind_label }}</h1><p class="lead">Current reviewed place evidence.</p>
+{% if history_issue %}<p class="notice">{{ history_issue }}</p>{% elif history_year %}<p class="notice">End of {{ history_year }} · {% if dated_place %}{{ dated_place.state }}{% else %}Not in this dated view{% endif %}. Current authorized record is shown.</p>{% endif %}
+<section class="sheet stack place-detail-sheet"><h2>{{ record.location }}</h2><p>{{ record.start_label }}{% if record.kind == "residence" %} · {{ record.end_state|capfirst }} · {{ record.end_label }}{% endif %}</p><small>{{ record.state }}</small>
+{% if record.inconsistent %}<p class="notice">Needs review: the current person record does not confirm deceased status. Withheld from family views.</p>{% endif %}
+{% if record.archived %}<p class="notice">Archived · not in family views</p>{% endif %}
+{% if member.is_steward %}<p class="muted">Family view: {{ record.shared_location|default:"Private" }}{% if record.archived %} (archived){% endif %}</p>{% else %}<p class="muted">Shared {{ record.precision }} precision. Original evidence and exact coordinates remain private.</p>{% endif %}
+{% if record.public_lat %}<small>Broad area point: {{ record.public_lat }}, {{ record.public_lon }}</small>{% elif record.precision != "private" %}<small>Unmapped · location retained.</small>{% endif %}
+{% if member.is_steward and not record.archived %}<div class="access-actions"><a class="quiet" href="{% url 'place-edit' workspace.pk person.pk record.id %}">Correct place</a><a class="quiet danger" href="{% url 'place-archive' workspace.pk person.pk record.id %}">Archive place</a></div>{% endif %}</section>
+{% if member.is_steward %}<section class="sheet stack place-detail-sheet"><h2>Stewards only · original evidence</h2>{% for rev in history %}<article class="access-row"><div><strong>Revision {{ rev.version }} · {{ rev.actor_label }}</strong><small>{{ rev.created_at|date:"j M Y" }} · {{ rev.get_precision_display }}{% if rev.archived %} · Archived{% endif %}</small><p>{{ rev.original }}</p>{% if rev.private_lat %}<p>{{ rev.private_lat }}, {{ rev.private_lon }}</p>{% endif %}<p>{{ rev.start.wording }}{% if rev.start.day %} · {{ rev.start.day }}{% endif %}</p>{% if rev.end.wording or rev.end.day %}<p>{{ rev.end.wording }}{% if rev.end.day %} · {{ rev.end.day }}{% endif %}</p>{% endif %}<p>{{ rev.source }}</p></div></article>{% endfor %}</section>{% endif %}
+</main>{% endblock %}

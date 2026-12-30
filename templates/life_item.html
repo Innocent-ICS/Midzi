@@ -1,0 +1,15 @@
+<article class="life-entry" id="life-event-{{ item.id }}">
+{% if item.story %}
+<div><small>Family story</small><h3><a href="{{ item.url }}{% if evidence_query %}?{{ evidence_query }}{% endif %}">{{ item.title }}</a></h3><p>{{ item.date }}{% if item.uncertain %} · Order uncertain{% endif %}{% if item.historical_uncertain %} · Occurrence uncertain at selected year{% endif %}</p><p>{{ item.excerpt|truncatechars:180 }}</p></div>
+{% else %}
+<div><strong>{{ item.kind }}</strong><p>{{ item.date }}{% if item.uncertain %} <small>Order uncertain</small>{% endif %}{% if item.historical_uncertain %} <small>Occurrence uncertain at selected year</small>{% endif %}</p>{% if not event_detail %}<a class="quiet" href="{% url 'life-event' workspace.pk record.person_id item.id %}{% if evidence_query %}?{{ evidence_query }}{% endif %}">Inspect life evidence</a>{% endif %}</div>
+{% if member.is_steward %}
+<small class="life-visibility">{% if item.shared %}Shared summary{% else %}Stewards only{% endif %}</small>
+<details class="life-evidence"{% if event_detail %} open{% endif %}><summary>Accounts and decisions</summary><h3>Accounts</h3>
+{% for claim in item.claims %}<div class="life-history"><strong>{{ claim.wording }}{% if claim.pk == item.preferred_id %} · Preferred{% endif %}</strong><small>{{ claim.source }} · {{ claim.author_label }} · {{ claim.created_at|date:"j M Y" }}</small>{% if claim.exact_day %}<small>{{ claim.exact_day|date:"j M Y" }}</small>{% endif %}</div>{% endfor %}
+<h3>Preference history</h3>{% for decision in item.decisions %}<div class="life-history"><small>Preferred account: {{ decision.preferred.wording }}</small><p>{{ decision.reason }}</p><small>{{ decision.actor_label }} · {{ decision.created_at|date:"j M Y" }}</small></div>{% endfor %}
+</details>
+<div class="access-actions"><a class="quiet" href="{% url 'life-prepare' workspace.pk record.person_id %}?event={{ item.id }}">Add competing account</a><a class="quiet" href="{% url 'life-prefer' workspace.pk record.person_id item.id %}">Choose preferred account</a><a class="quiet danger" href="{% url 'erase-record' workspace.pk 'life' item.id %}">Erase occurrence</a></div>
+{% endif %}
+{% endif %}
+</article>

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Record effective dates{% endblock %}
+{% block content %}
+<main class="page narrow">
+<a class="back" href="{% url 'relationship' workspace.pk relationship.pk %}">{% include 'icon.html' with icon='back' %}Relationship details</a>
+<h1>Record effective dates</h1><p class="lead">{{ intro }}</p>
+<form class="sheet stack" method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}
+<h2>{% if interval %}Start{% else %}Effective date{% endif %}</h2>
+{% for field in form %}{% if field.name|slice:":6" == "start_" %}<div data-timing-field="{{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+{% if interval %}<h2>End</h2>
+{% for field in form %}{% if field.name|slice:":4" == "end_" %}<div data-timing-field="{{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+{% endif %}
+<h2>Evidence and visibility</h2>
+<div>{{ form.source.label_tag }}{{ form.source }}{{ form.source.errors }}</div>
+{% if form.shared %}<div><label class="check">{{ form.shared }}{{ form.shared.label }}</label><small>{{ form.shared.help_text }}</small>{{ form.shared.errors }}</div>{% endif %}
+<div class="actions"><button class="primary">Review</button><a class="quiet" href="{% url 'relationship' workspace.pk relationship.pk %}">Cancel</a></div>
+</form></main>
+<script src="/assets/timing-form.js" defer></script>
+{% endblock %}

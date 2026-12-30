@@ -1,0 +1,14 @@
+[project]
+name = "midzi"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "Django>=5.2.10,<5.3",
+    "psycopg[binary]>=3.2,<4",
+    "whitenoise>=6.9,<7",
+    "gunicorn>=23,<30",
+    "pillow>=11,<13",
+]
+
+[tool.uv]
+cache-dir = ".uv-cache"

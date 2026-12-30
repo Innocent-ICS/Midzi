@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Remove portrait{% endblock %}
+{% block content %}
+<main class="page narrow">
+<a class="back" href="{% url 'portraits' workspace.pk person.pk %}">{% include 'icon.html' with icon='back' %}{{ name }}</a>
+<h1>Remove portrait?</h1><p class="lead">Family will see an initials avatar instead. Earlier records stay in private history.</p>
+<section class="sheet stack"><img class="portrait-preview" src="{% url 'portrait-image' workspace.pk person.pk current_id %}" alt="Current portrait of {{ name }}">{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="version" value="{{ version }}"><label for="remove-reason">Reason for removal</label><textarea id="remove-reason" name="reason" maxlength="500" rows="2" required></textarea><div class="actions"><button class="primary">Confirm removal</button><a class="quiet" href="{% url 'portraits' workspace.pk person.pk %}">Cancel</a></div></form></section>
+</main>
+{% endblock %}

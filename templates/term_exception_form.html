@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Request a term exception{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{% url 'term-edit' workspace.pk draft.pk %}">← {{ draft.label }}</a><h1>Request a term exception</h1><p class="lead">A steward reviews one person, one perspective and this saved definition version. The exception does not add or remove a relationship.</p>
+<section class="sheet"><h2>{{ draft.label }} · Version {{ draft.version }}</h2><p>{{ draft.meaning }}</p></section>
+<form class="sheet stack" method="post">{% csrf_token %}{{ form.as_p }}<button class="primary">Submit for review</button></form></main>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Submit family term{% endblock %}
+{% block content %}<main class="page narrow"><a class="back" href="{% url 'term-edit' workspace.pk draft.pk %}">← Private draft</a>
+<h1>Submit for family review</h1><p class="lead">Only this saved definition and the exceptions you explicitly select will be shared for review. A steward must approve before the family can use it. The change note will be visible to family members if published.</p>
+<section class="sheet stack"><h2>{{ draft.label }} · {{ draft.meaning }}</h2><p>{{ draft.vocabulary }}{% if draft.language %} · {{ draft.language }}{% endif %} · Private draft {{ draft.version }}</p>
+{% if draft.derived_from %}<p class="notice">Based on published version {{ draft.derived_from.number }}. Previous versions stay unchanged; old exceptions are not copied automatically.</p>{% endif %}
+<form class="stack" method="post">{% csrf_token %}{{ form.version }}{{ form.non_field_errors }}<p>{{ form.change_note.label_tag }}{{ form.change_note }}{{ form.change_note.errors }}</p>
+{% if form.exceptions.field.choices %}<fieldset><legend>Share these reviewed exceptions (optional)</legend><p class="muted">The family can see the inclusion or exclusion; private sources remain steward-only.</p>{{ form.exceptions }}{{ form.exceptions.errors }}</fieldset>{% endif %}
+<button class="primary">Submit for review</button></form></section></main>{% endblock %}

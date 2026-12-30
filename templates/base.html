@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c4938">
+  <title>{% block title %}Family workspace{% endblock %} · Midzi</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <link rel="stylesheet" href="/assets/main.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body class="{% block layout %}inside{% endblock %}">
+  <header class="top">
+    <a class="brand" href="{% url 'home' %}"><img src="/assets/mark.svg" alt="" width="44" height="44">Midzi</a>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'sign-out' %}" class="logout">
+        {% csrf_token %}
+        <span>{{ user.email }}</span>
+        <button class="quiet">{% include 'icon.html' with icon='exit' %}Sign out</button>
+      </form>
+    {% else %}
+      <button class="quiet install" hidden type="button">{% include 'icon.html' with icon='install' %}Install app</button>
+    {% endif %}
+  </header>
+  {% block content %}{% endblock %}
+  <dialog id="install-help" aria-labelledby="install-heading">
+    <form method="dialog">
+      <button aria-label="Close" class="quiet">{% include 'icon.html' with icon='close' %}</button>
+    </form>
+    <h2 id="install-heading">Install Midzi</h2>
+    <p>On iPhone or iPad, open Midzi in Safari. Tap Share, then choose Add to Home Screen.</p>
+    <p>On Android or desktop, look for Install app or Add to Home Screen in your browser menu.</p>
+    <p class="muted">If installation is unavailable, you can use Midzi in this browser. Family records require an internet connection.</p>
+  </dialog>
+</body>
+</html>

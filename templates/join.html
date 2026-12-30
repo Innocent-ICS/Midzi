@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Join a family{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{% url 'home' %}">{% include 'icon.html' with icon='back' %}Workspaces</a>
+  <h1>Join a family</h1>
+  <p class="lead">Enter the code from the invitation sent to your email address. You are signed in as <strong>{{ user.email }}</strong>.</p>
+  <section class="sheet">
+    <form method="post" class="stack" novalidate>
+      {% csrf_token %}
+      <div>{{ form.code.label_tag }}{{ form.code }}{{ form.code.errors }}</div>
+      <button class="primary">Accept invitation {% include 'icon.html' with icon='right' %}</button>
+    </form>
+  </section>
+  <p class="switch">Wrong account? Sign out and sign in with the address that received the invitation.</p>
+</main>
+{% endblock %}

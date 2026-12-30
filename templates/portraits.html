@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Portraits{% endblock %}
+{% block content %}
+<main class="page narrow">
+<a class="back" href="{{ person.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ name }}</a>
+<div class="heading"><h1>Portraits</h1><a class="primary" href="{% url 'new-portrait' workspace.pk person.pk %}">Propose portrait</a></div>
+<div class="stack"><section class="sheet stack"><h2>Current family portrait</h2>
+{% if current_id %}<img class="portrait-preview" src="{% url 'portrait-image' workspace.pk person.pk current_id %}" alt="Approved portrait of {{ name }}">
+{% if member.is_steward %}<a class="quiet danger" href="{% url 'remove-portrait' workspace.pk person.pk %}">Remove portrait</a>{% endif %}
+{% else %}<p>No approved portrait. Initials remain visible.</p>{% endif %}
+</section><section class="sheet stack"><h2>{% if member.is_steward %}Portrait proposals and history{% else %}Your submissions{% endif %}</h2>
+{% for asset in assets %}<a class="row" href="{% url 'portrait-detail' workspace.pk person.pk asset.pk %}"><span><strong>{{ asset.status|capfirst }}</strong><small>{{ asset.created_at|date:"j M Y, H:i" }}</small></span>{% include 'icon.html' with icon='right' %}</a>{% empty %}<p class="muted">No submissions yet.</p>{% endfor %}</section></div>
+</main>
+{% endblock %}

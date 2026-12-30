@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}{% if network %}Family network{% else %}Family tree{% endif %}{% endblock %}
+{% block content %}
+<main class="page tree-page">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  {% include "map_return.html" %}
+  <div class="heading tree-heading"><div><h1>{% if network %}Family network{% else %}Family tree{% endif %}</h1><p class="meta">Private workspace · {{ member.get_role_display }}</p></div></div>
+  {% if group_revision %}<p class="selection-banner">Combined family: <a href="{% url 'group-detail' workspace.pk group_revision.group_id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ group_revision.name }}</a> · <a href="{% url 'tree' workspace.pk %}">Explore full workspace</a></p>{% if group_uncertain %}<p class="notice">A selected join depends on uncertain dated evidence.</p>{% endif %}{% if group_incomplete %}<p class="notice">This group is incomplete. A selected join or family is unavailable; no replacement is inferred.</p>{% endif %}{% endif %}
+  {% if selection_revision %}<p class="selection-banner">Saved family: <a href="{% url 'selection-detail' workspace.pk selection_revision.selection_id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ selection_revision.name }}</a>{% if selection_root %} · Generations from {{ selection_root.name }}{% endif %} · <a href="{% url 'tree' workspace.pk %}">Explore full workspace</a></p>{% endif %}
+  {% include "history_controls.html" %}
+  <a class="quiet" data-tree-return href="{% url 'family-map' workspace.pk %}?{{ tree_query }}">Family places map</a>
+  {% if history_invalid %}<section class="empty" role="alert"><h2>Choose a valid year</h2><p>Enter a whole year between 1 and 9999, or clear the year to view all recorded history. No dated result was calculated.</p></section>
+  {% elif history_limit %}<section class="empty" role="alert"><h2>Historical view is too large</h2><p>No partial result was returned. Return to all recorded history.</p></section>
+  {% elif history_unavailable %}<section class="empty" role="status"><h2>Focus unavailable in {{ state.year }}</h2><p>The selected person is outside this permitted dated view. Change year, show uncertain items, or return to all recorded history. Your focus and position are kept.</p></section>
+  {% elif history_empty %}<section class="empty"><h2>No available people in {{ state.year }}</h2><p>Try another year or show uncertain items.</p></section>
+  {% elif graph %}
+  <nav class="view-switch" aria-label="Family graph view">{% if network %}<a class="quiet" id="view-switch-tree" href="{% url 'tree' workspace.pk %}?{{ network_return_query }}">Family tree</a><span class="view-current" aria-current="page">Network</span>{% else %}<span class="view-current" aria-current="page">Family tree</span><a class="quiet" id="view-switch-network" href="?{{ network_switch_query }}">Network</a>{% endif %}</nav>
+  {% if network %}<p class="muted network-caption">Explore how people connect instead of their generation levels. Each person appears once; each line is a distinct recorded relationship. {% if state.tree_mode %}Your original tree mode and position are preserved.{% endif %}</p>{% endif %}
+  {% include "term_scope.html" %}
+  <form action="{% url 'directory' workspace.pk %}" method="post" class="directory-search tree-search" id="tree-search">
+    {% csrf_token %}{% for key,value in state.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <div><label for="tree-search-name">Find anyone in the family</label><input id="tree-search-name" name="q" maxlength="100" type="search" placeholder="Search names or aliases" autocomplete="off"></div>
+    <button class="primary">Search</button>
+  </form>
+  {% if not network and not selection_revision and not group_revision %}<details class="line-mode-panel">
+    <summary><span>View · {% if mode == "fathers" %}Father lines{% elif mode == "heads" %}Family heads{% elif mode == "combined" %}Father lines + heads{% else %}Family tree{% endif %}{% if state.basis and state.basis != "all" %} · {{ state.basis|capfirst }}{% endif %}</span><span class="mode-change">Change</span></summary>
+    <form method="get" data-network-form class="line-mode-filter" aria-label="Tree view mode">
+    {% if history_active %}<input type="hidden" name="year" value="{{ state.year }}"><input type="hidden" name="uncertain" value="{{ state.uncertain }}">{% endif %}{% if state.edition %}<input type="hidden" name="edition" value="{{ state.edition }}">{% endif %}<input type="hidden" name="focus" value="{{ graph.focus }}"><input type="hidden" name="depth" value="{{ state.depth }}">
+    <div><label for="line-mode">Tree view</label><select name="mode" id="line-mode">
+    <option value="tree"{% if mode == "tree" %} selected{% endif %}>Family tree</option>
+    <option value="fathers"{% if mode == "fathers" %} selected{% endif %}>Father lines</option>
+    <option value="heads"{% if mode == "heads" %} selected{% endif %}>Family heads</option>
+    <option value="combined"{% if mode == "combined" %} selected{% endif %}>Father lines + heads</option>
+    </select></div>
+    <div><label for="line-basis">Father-line basis</label><select name="basis" id="line-basis">
+      <option value="all">All recorded bases</option><option value="birth"{% if state.basis == "birth" %} selected{% endif %}>Birth</option><option value="adoptive"{% if state.basis == "adoptive" %} selected{% endif %}>Adoptive</option><option value="other"{% if state.basis == "other" %} selected{% endif %}>Other</option><option value="unspecified"{% if state.basis == "unspecified" %} selected{% endif %}>Unspecified</option>
+    </select></div><button class="primary">Show view</button>
+    {% if member.is_steward %}<a class="quiet" href="{% url 'head-new' workspace.pk %}">Designate a head</a>{% endif %}
+    </form>
+  </details>{% endif %}
+  {% if network %}{% include "network_controls.html" %}{% endif %}
+  <div class="tree-layout">
+    <section class="tree-surface" aria-label="Family tree canvas">
+      <header class="tree-toolbar">
+        <div class="tree-focus-line">{% include "avatar.html" with person=focus %}<div><small>Current focus</small><strong>{{ focus.name }}</strong></div></div>
+        <div class="tree-controls" aria-label="Tree controls">
+          <button type="button" data-tree-action="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" data-tree-action="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" data-tree-action="fit">Fit</button>
+          <button type="button" data-tree-action="center">Recenter</button>{% if network and graph.highlight.kind %}<button type="button" data-tree-action="evidence">Fit evidence</button>{% endif %}
+        </div>
+      </header>
+      <div class="tree-viewport" id="tree-viewport" tabindex="0" aria-label="Interactive family {% if network %}network{% else %}tree{% endif %}. Use arrow keys to pan, plus or minus to zoom, and Home to fit.">
+        <svg id="tree-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Family relationship diagram"></svg>
+        <noscript><p class="muted">Use the synchronized family list below to inspect and change focus.</p></noscript>
+      </div>
+      <footer class="tree-footer">
+        <p class="muted tree-hint">Drag to explore, or use the arrow keys. Zoom or fit to see more.{% if selection_revision or group_revision %} The canvas is bounded; the saved membership list has every included person and reason.{% endif %}</p>
+        {% if mode != "tree" %}<p class="muted tree-hint">Father lines follow explicit roles. Heads are designated, not inferred. No line means no recorded descent in this view.</p>{% endif %}
+        <div class="tree-legend">{% if network and graph.highlight.kind %}<span class="legend-line route-highlight"></span>Highlighted evidence {% if graph.highlight.witness_edges %}<span class="legend-line route-witness"></span>Supporting witness {% endif %}{% endif %}{% if mode == "tree" %}<span class="legend-line"></span>Parentage <span class="legend-line partnership"></span>Partnership{% if network or selection_revision or group_revision or history_active %}<span class="legend-line care"></span>Care{% endif %}{% if network or group_revision or history_active %}<span class="legend-line recognized"></span>Recognition {% endif %}{% if network %}<span class="legend-line adoptive"></span>Adoption {% endif %}{% if group_revision %}<span class="legend-line joined"></span>Selected join <span class="group-chip group-join-chip">J</span> Shared identity{% endif %}{% elif mode == "heads" %}<span class="head-marker">H</span>Family head{% elif mode == "fathers" %}<span class="line-marker">F</span>Father line{% else %}<span class="line-marker">F</span>Father line <span class="head-marker">H</span>Family head{% endif %}{% if history_active %}<span class="history-badge">?</span> Date uncertain <span class="history-badge deceased">D</span> Deceased by year{% endif %}</div>
+        <p class="muted" id="tree-zoom-status" aria-live="polite"></p>
+        <div class="access-actions">
+          {% if not selection_revision and not group_revision and mode != "heads" and state.depth > 0 %}<a class="quiet" data-tree-depth="{{ collapse_depth }}" href="?{% if history_query %}{{ history_query }}&amp;{% endif %}focus={{ graph.focus }}&amp;depth={{ collapse_depth }}{% if state.mode %}&amp;mode={{ state.mode }}&amp;basis={{ state.basis|default:"all" }}{% endif %}">Collapse</a>{% endif %}
+          {% if not selection_revision and not group_revision and mode != "heads" and state.depth < graph.max_depth %}<a class="quiet" data-tree-depth="{{ expand_depth }}" href="?{% if history_query %}{{ history_query }}&amp;{% endif %}focus={{ graph.focus }}&amp;depth={{ expand_depth }}{% if state.mode %}&amp;mode={{ state.mode }}&amp;basis={{ state.basis|default:"all" }}{% endif %}">{% if network %}Expand connections{% else %}Expand generations{% endif %}</a>{% endif %}
+          <a class="quiet" data-tree-return href="{% url 'connection-paths' workspace.pk %}?path_from={{ graph.focus }}&amp;{{ tree_query }}">{% if network or selection_revision or group_revision %}Find a connection in workspace{% else %}Find a connection{% endif %}</a><a class="quiet" data-tree-return href="{% url 'family-list' workspace.pk %}?family_focus={{ graph.focus }}&amp;{{ tree_query }}">{% if selection_revision or group_revision %}Browse workspace relatives{% else %}Browse relatives{% endif %}</a><span class="meta">{% if not selection_revision and not group_revision and mode != "heads" %}{{ state.depth }} {% if network %}hop{% else %}generation{% endif %}{% if state.depth != 1 %}s{% endif %} · {% endif %}{{ graph.nodes|length }} visible</span>
+        </div>
+        {% if graph.gaps %}<section class="line-gaps"><h3>Recorded lineage gaps</h3>{% for gap in graph.gaps %}<p>{{ gap.name }} · No further eligible recorded father in this view.</p>{% endfor %}</section>{% endif %}
+        {% if network %}<p id="network-track-notice" class="notice" role="status" hidden></p>{% endif %}
+        {% if graph.bounded %}<p class="notice" role="status">This view is bounded. Change focus or search to explore more of the family.</p>{% endif %}
+      </footer>
+    </section>
+    <aside class="tree-sidebar" aria-label="Selected person and family list">
+      <section class="sheet tree-selected" id="tree-selection" aria-live="polite">
+        <p class="meta" id="tree-selection-label">Current focus</p>
+        <h2 id="tree-selection-name">{{ focus.name }}</h2><p class="muted" id="tree-selection-context">{{ focus.status }}{% if focus.years %} · {{ focus.years }}{% endif %}</p>
+        <div class="access-actions">
+          <a class="primary" id="tree-selection-profile" data-tree-return href="{% url 'profile' workspace.pk focus.id %}?{{ tree_query }}">View profile</a>
+          <a class="quiet" id="tree-selection-focus" href="?focus={{ graph.focus }}&amp;depth={{ state.depth }}" hidden>Make focus</a>
+        </div>
+      </section>
+      {% if network %}{% include "network_evidence.html" %}{% endif %}
+      {% if mode == "heads" or mode == "combined" %}<section class="sheet stack"><h2>Recorded family heads</h2>{% for head in graph.heads %}<div><a href="{% url 'head-detail' workspace.pk head.id %}?{{ tree_query }}" data-tree-return>{{ head.name }}</a><small class="head-period">{{ head.period }}{% if head.uncertain %} · Date uncertain{% endif %}{% if mode == "combined" and head.outside_line %} · Outside traced line{% endif %}</small></div>{% empty %}<p class="muted">No visible head designations are recorded.</p>{% endfor %}</section>{% endif %}
+      {% if archived_heads %}<section class="sheet stack"><h2>Archived designations · stewards only</h2>{% for head in archived_heads %}<div><a href="{% url 'head-detail' workspace.pk head.id %}">{{ head.name }}</a><small class="head-period">{{ head.period }}</small></div>{% endfor %}</section>{% endif %}
+      {% if mode == "fathers" or mode == "combined" %}<section class="sheet stack"><h2>Recorded father links</h2>{% for edge in graph.edges %}<div><a data-tree-return href="{% url 'relationship' workspace.pk edge.id %}?{{ tree_query }}">{{ edge.child_name }} → {{ edge.parent_name }}</a><small class="head-period">{{ edge.label }}{% if edge.uncertain %} · Date uncertain{% endif %}</small></div>{% empty %}<p class="muted">No eligible links in this view.</p>{% endfor %}</section>{% endif %}
+      <section class="sheet tree-list" aria-label="People in this tree view">
+        <h2>In this view</h2><p class="muted">{{ graph.nodes|length }} {% if graph.nodes|length == 1 %}person{% else %}people{% endif %}. Search the full directory for anyone else.{% if network %} Vocabulary labels use the original family definition; the displayed link filters limit the proof shown here.{% endif %}</p>
+        {% for node in graph.nodes %}
+        <div class="tree-person-row{% if node.id == graph.focus %} current{% endif %}{% if node.highlighted %} highlighted{% endif %}{% if node.witness %} witness{% endif %}" data-tree-person="{{ node.id }}">
+          {% include "avatar.html" with person=node %}
+          <div><a data-tree-return href="{% url 'profile' workspace.pk node.id %}?{{ tree_query }}">{{ node.name }}</a>
+            {% if not group_revision %}<small>{% if network %}{% if node.hop == None %}Disconnected in this view{% else %}{{ node.hop }} hop{{ node.hop|pluralize }} from focus{% endif %}{% elif node.roles %}{{ node.roles|join:", " }}{% else %}Generation {{ node.generation }}{% endif %}{% if node.aliases %} · {{ node.aliases }}{% endif %}</small>{% endif %}
+            {% if group_revision %}<div class="group-badges">{% for family in node.group_families %}<span class="group-chip">{{ family }}</span>{% endfor %}{% if node.group_join_person %}<span class="group-chip group-join-chip">Shared join</span>{% endif %}</div>{% endif %}
+            {% if history_active %}<small>{{ node.status }}{% if node.historical_presence == "uncertain" %} · Existence uncertain{% endif %}</small>{% endif %}
+            {% for term in node.term_labels %}<small class="term-label">{{ term.label }} · {{ term.meaning }}{% if term.uncertain %} · Date uncertain{% endif %}{% if term.family %}<br>{% include "group_term_provenance.html" %}{% endif %}{% if network %}<br><a data-network-query class="quiet" href="{{ term.network_url }}">Show evidence in network</a>{% endif %}</small>{% endfor %}
+            {% if network %}<details class="network-adjacency"><summary>{{ node.adjacent|length }} visible link{{ node.adjacent|pluralize }}</summary>{% for a in node.adjacent %}<div class="network-adjacent-row{% if a.highlighted %} highlighted{% endif %}{% if a.witness %} witness{% endif %}" data-adjacent-edge="{{ a.id }}"><strong>{{ a.label }} · {{ a.name }}</strong><small>{% if a.basis %}{{ a.basis }} · {% endif %}{% if a.period %}{{ a.period }} · {% endif %}Ref {{ a.reference }}{% if a.uncertain %} · Date uncertain{% endif %}{% if a.selected_join %} · Selected join{% endif %}</small><a class="quiet" data-tree-return href="{% url 'relationship' workspace.pk a.id %}?{{ tree_query }}">Inspect link</a></div>{% empty %}<p>No displayed links.</p>{% endfor %}</details>{% endif %}
+            {% if node.id != graph.focus %}<a class="quiet focus-link" data-view-focus="{{ node.id }}" href="?{% if history_query %}{{ history_query }}&amp;{% endif %}focus={{ node.id }}&amp;depth={{ state.depth }}{% if state.selection %}&amp;selection={{ state.selection }}{% endif %}{% if state.group %}&amp;group={{ state.group }}{% endif %}{% if state.edition %}&amp;edition={{ state.edition }}{% endif %}{% if state.mode %}&amp;mode={{ state.mode }}&amp;basis={{ state.basis|default:"all" }}{% endif %}">Make focus</a>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% if network %}<section class="sheet stack network-links" aria-label="Recorded relationships in the network"><h2>Recorded links</h2><p class="muted">{{ network_edges|length }} distinct relationship{{ network_edges|pluralize }}. Select a line or inspect its details here.</p>{% for edge in network_edges %}<div class="network-link-row{% if edge.highlighted %} highlighted{% endif %}{% if edge.witness %} witness{% endif %}" data-network-edge="{{ edge.id }}"><strong>{{ edge.from_name }} {% if edge.kind == "parentage" or edge.kind == "care" %}→{% else %}↔{% endif %} {{ edge.to_name }}</strong><small>{{ edge.label }}{% if edge.basis and edge.basis != "Adoptive" %} · {{ edge.basis }}{% endif %}{% if edge.role %} · {{ edge.role }}{% endif %}{% if edge.period %} · {{ edge.period }}{% endif %} · Ref {{ edge.reference }}{% if edge.uncertain %} · Date uncertain{% endif %}{% if edge.selected_join %} · Selected join{% endif %}</small><a class="quiet" data-tree-return href="{% url 'relationship' workspace.pk edge.id %}?{{ tree_query }}">Inspect relationship</a></div>{% empty %}<p>No eligible recorded links within the visible neighbourhood.</p>{% endfor %}</section>{% endif %}
+    </aside>
+  </div>
+  {{ graph|json_script:"midzi-tree-data" }}
+  <script src="/assets/tree.js" defer></script>
+  {% elif group_unavailable %}<section class="empty"><h2>No available focus in this combined view</h2><p>Return to the group to inspect the current permitted membership and confirmed joins.</p><a class="primary" href="{% url 'group-detail' workspace.pk group_revision.group_id %}">Return to combined view</a></section>
+  {% elif selection_unavailable %}<section class="empty"><h2>No available focus in this selection</h2><p>The requested focus is not in the permitted saved family. Return to the membership list.</p><a class="primary" href="{% url 'selection-detail' workspace.pk selection_revision.selection_id %}">Return to saved family</a></section>
+  {% else %}
+  <section class="empty"><span class="seed">{% include 'icon.html' with icon='tree' %}</span><h2>Your tree starts with one person</h2><p>There are no approved people to display yet.</p><a class="primary" href="{{ workspace.get_absolute_url }}">Return to workspace</a></section>
+  {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Find people{% endblock %}
+{% block content %}
+<main class="page narrow">
+  {% if return_tree %}<a class="back" href="{{ return_tree }}">{% include 'icon.html' with icon='back' %}{% if return_network %}Return to network{% else %}Return to tree{% endif %}</a>{% else %}<a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>{% endif %}
+  <h1>Find people</h1><p class="lead">Search approved names and aliases throughout this private family workspace.</p>
+  {% include "history_controls.html" %}
+  {% if group_revision %}<p class="selection-banner">Searching the full workspace. Combined family: <a href="{% url 'group-detail' workspace.pk group_revision.group_id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ group_revision.name }}</a>.{% if group_incomplete %} Group is incomplete.{% endif %}</p>{% endif %}
+  {% if selection_revision %}<p class="notice">Searching the full workspace. Saved family: <a href="{% url 'selection-detail' workspace.pk selection_revision.selection_id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ selection_revision.name }}</a>.{% if selection_partial %} Selection is incomplete.{% endif %}</p>{% endif %}
+  {% include "term_scope.html" %}
+  <form class="directory-search" method="post" id="directory-live-search">
+    {% csrf_token %}{% for key,value in state.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <div><label for="person-search">Name or alias</label><input id="person-search" name="q" value="{{ query }}" maxlength="100" type="search" placeholder="e.g. Rudo" autocomplete="off"></div>
+    <button class="primary">Search</button>
+  </form>
+  <div id="directory-results" data-query="{{ query }}">
+  <p class="meta" role="status">{{ page.paginator.count }} {% if query %}matching {% endif %}{% if page.paginator.count == 1 %}person{% else %}people{% endif %}</p>
+  <div class="rows">
+    {% for person in records %}
+    <a class="row directory-row" href="{% url 'profile' workspace.pk person.id %}{% if tree_query %}?{{ tree_query }}{% endif %}">
+      {% include "avatar.html" with person=person %}
+      <span><strong>{{ person.name }}</strong><small>{% if person.aliases %}{{ person.aliases }} · {% endif %}{{ person.status }}{% if person.historical_presence == "uncertain" %} · Existence uncertain{% endif %}{% if person.years %} · {{ person.years }}{% endif %}</small><small>Ref · {{ person.reference }}</small>{% if selection_revision %}<small>{% if person.in_selection %}In saved family{% elif selection_partial %}Not found in partial selection{% else %}Outside saved family{% endif %}</small>{% endif %}{% if group_revision %}{% for f in person.group_families %}<small class="term-label">{{ f.name }}</small>{% empty %}<small>{% if group_incomplete %}Not found in partial group{% else %}Outside combined view{% endif %}</small>{% endfor %}{% endif %}{% for term in person.term_labels %}<small class="term-label">{{ term.label }} · {{ term.meaning }}{% if term.uncertain %} · Date uncertain{% endif %}{% if term.family %}<br>{% include "group_term_provenance.html" %}{% endif %}</small>{% endfor %}</span>
+      {% include 'icon.html' with icon='right' %}
+    </a>
+    {% empty %}<div class="empty"><h2>No matches</h2><p>{% if history_active %}Try another name, year, or uncertainty setting.{% else %}Try another spelling or search by an alias.{% endif %}</p></div>{% endfor %}
+  </div>
+  {% if page.has_other_pages %}<form method="post" class="access-actions">{% csrf_token %}
+    {% for key,value in state.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}<input type="hidden" name="q" value="{{ query }}">
+    {% if page.has_previous %}<button class="quiet" name="page" value="{{ page.previous_page_number }}">Previous</button>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<button class="quiet" name="page" value="{{ page.next_page_number }}">Next</button>{% endif %}
+  </form>{% endif %}
+  </div>
+  <script src="/assets/directory.js" defer></script>
+</main>
+{% endblock %}

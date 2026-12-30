@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Family stories{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  <div class="heading"><div><h1>Family stories</h1><p class="lead">The memories that connect your family.</p></div><a class="primary" href="{% url 'new-story' workspace.pk %}">Record a story</a></div>
+  <div class="stack">
+    <section class="sheet stack"><h2>Shared stories</h2>
+      {% for entry in published %}<article class="life-entry"><a href="{{ entry.url }}"><strong>{{ entry.title }}</strong></a><small>{{ entry.date }}{% if entry.uncertain %} · Order uncertain{% endif %}</small><p>{{ entry.excerpt|truncatechars:180 }}</p></article>{% empty %}<p class="muted">No stories shared yet.</p>{% endfor %}
+    </section>
+    <section class="sheet stack"><h2>{% if member.is_steward %}Story review queue{% else %}Your submissions{% endif %}</h2>
+      {% for receipt in receipts %}<a class="row" href="{% url 'story' workspace.pk receipt.pk %}"><span><strong>{% if receipt.title %}{{ receipt.title }} · {% endif %}{{ receipt.status|capfirst }}</strong><small>Submitted {{ receipt.created_at|date:"j M Y" }}</small></span>{% include 'icon.html' with icon='right' %}</a>{% empty %}<p class="muted">No submissions yet.</p>{% endfor %}
+    </section>
+  </div>
+</main>
+{% endblock %}

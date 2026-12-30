@@ -1,0 +1,23 @@
+.DS_Store
+node_modules/
+coverage/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite*
+*.db
+/backups/
+/private-data/
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+/staticfiles/
+/test-results/
+/playwright-report/
+
+# Generated local test evidence and owner-upgrade receipts are not source.
+/specs/*/evidence/
+/specs/*/release-candidate.json

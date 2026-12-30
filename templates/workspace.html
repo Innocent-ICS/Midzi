@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+  <main class="page">
+    <a class="back" href="{% url 'home' %}">{% include 'icon.html' with icon='back' %}Workspaces</a>
+    {% for message in messages %}<p class="success" role="status">{% include 'icon.html' with icon='check' %}{{ message }}</p>{% endfor %}
+    <div class="heading">
+      <div>
+        <h1>{{ workspace.name }}</h1>
+        <p class="meta">{% include 'icon.html' with icon='lock' %}Private workspace · {{ member.get_role_display }}</p>
+      </div>
+      {% if member.is_steward %}<div class="access-actions"><a class="quiet" href="{% url 'access' workspace.pk %}">{% include 'icon.html' with icon='group' %}Manage access</a>
+      {% if profiles %}<a class="primary" href="{% url 'new-person' workspace.pk %}">{% include 'icon.html' with icon='plus' %}Add a person</a>{% endif %}</div>{% endif %}
+    </div>
+    <div class="access-actions contribution-actions"><a class="quiet" href="{% url 'proposals' workspace.pk %}">{% if member.is_steward %}Review proposals{% else %}My proposals{% endif %}</a><a class="quiet" href="{% url 'new-proposal' workspace.pk %}">Propose a person</a></div>
+    <nav class="workspace-explore" aria-label="Explore family">
+      <a class="primary" href="{% url 'tree' workspace.pk %}">{% include 'icon.html' with icon='tree' %}Explore family tree</a>
+      <a class="quiet" href="{% url 'family-map' workspace.pk %}">Family places</a><a class="quiet" href="{% url 'directory' workspace.pk %}">Search people</a><a class="quiet" href="{% url 'connection-paths' workspace.pk %}">Find a connection</a><a class="quiet" href="{% url 'family-list' workspace.pk %}">Browse relatives</a><a class="quiet" href="{% url 'stories' workspace.pk %}">Family stories</a><a class="quiet" href="{% url 'terms' workspace.pk %}">Family vocabulary</a><a class="quiet" href="{% url 'selections' workspace.pk %}">Saved families</a>
+      {% if member.is_steward %}<a class="quiet" href="{% url 'archive' workspace.pk %}">Archive</a><a class="quiet" href="{% url 'backup' workspace.pk %}">Private backup</a>{% endif %}
+    </nav>
+    {% if profiles %}
+      <h2>People <span class="count">{{ total_profiles }}</span></h2>
+      <div class="rows">
+        {% for record in profiles %}
+          <a class="row" href="{% url 'profile' workspace.pk record.id %}">
+            {% include "avatar.html" with person=record %}
+            <span><strong>{{ record.name }}</strong><small>{{ record.birth_summary }}{% if record.death_summary %} · {{ record.death_summary }}{% endif %}</small></span>
+            {% include 'icon.html' with icon='right' %}
+          </a>
+        {% endfor %}
+      </div>
+      {% if page.has_other_pages %}<div class="access-actions">{% if page.has_previous %}<a class="quiet" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="quiet" href="?page={{ page.next_page_number }}">Next</a>{% endif %}</div>{% endif %}
+    {% else %}
+      <section class="empty">
+        <span class="seed">{% include 'icon.html' with icon='tree' %}</span>
+        {% if member.is_steward %}<h2>Start your family tree</h2>
+        <p>Add yourself or someone in your family. All you need to start is a name.</p>
+        <a href="{% url 'new-person' workspace.pk %}" class="primary">{% include 'icon.html' with icon='plus' %}Add a person</a>{% else %}<h2>No profiles yet</h2><p>Shared people will appear after a steward approves them.</p>{% endif %}
+      </section>
+    {% endif %}
+  </main>
+{% endblock %}

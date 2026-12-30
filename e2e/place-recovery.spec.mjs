@@ -1,0 +1,62 @@
+import {test,expect} from '@playwright/test'
+import {randomUUID} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+import {readFile} from 'node:fs/promises'
+test('MID-803 • full private place archive recovery and unchanged shared precision',async({page},info)=>{
+  test.setTimeout(120000)
+  const password=randomUUID()
+  const f=JSON.parse(execFileSync('uv',['run','--locked','python','tools/seed-place-archive-fixture.py'],{env:{...process.env,MIDZI_FIXTURE_PASSWORD:password},encoding:'utf8'}).trim().split('\n').at(-1))
+  const external=[]
+  page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:8765/'))external.push(r.url())})
+  async function login(email){
+    await page.goto('/sign-in/')
+    await page.getByLabel('Email address',{exact:true}).fill(email)
+    await page.getByLabel('Password',{exact:true}).fill(password)
+    await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  }
+  async function download(){
+    const pending=page.waitForEvent('download',{timeout:10000})
+    const response=page.waitForResponse(r=>r.url().endsWith('/backup/') && r.request().method()==='POST')
+    await page.getByRole('button',{name:'Download private archive'}).click()
+    expect((await response).status()).toBe(200)
+    return (await pending).path()
+  }
+  await login(f.email)
+  await page.goto(f.workspace+'backup/')
+  await expect(page.getByText(/all reviewed place records and history/)).toBeVisible()
+  const path=await download()
+  const archive=JSON.parse(await readFile(path,'utf8'))
+  expect(archive.version).toBe(7)
+  expect(archive.payload.r7.places).toHaveLength(4)
+  expect(archive.payload.r7.place_revisions).toHaveLength(4)
+  expect(archive.payload.r7.place_revisions.some(r=>r.private_lat==='-17.825165')).toBe(true)
+  await page.getByRole('button',{name:'Sign out',exact:true}).click()
+  await login(f.relative)
+  await page.goto('/restore/')
+  await page.getByLabel('Private Midzi archive').setInputFiles(path)
+  await page.getByLabel('Create a new private workspace. Do not replace any existing family or transfer access.').check()
+  await page.getByRole('button',{name:'Restore new private copy'}).click()
+  await expect(page.getByText('Private copy restored.',{exact:false})).toBeVisible()
+  await page.waitForURL(/\/w\/[a-f0-9-]+\/$/)
+  const location=new URL(page.url()).pathname
+  expect(location).not.toBe(f.workspace)
+  await page.goto(location+'backup/')
+  const copy=JSON.parse(await readFile(await download(),'utf8'))
+  expect(copy.payload.r7).toEqual(archive.payload.r7)
+  expect(copy.payload.r6).toEqual(archive.payload.r6)
+  await page.goto(location+'map/?year=1989&uncertain=show')
+  await expect(page.locator('.map-pin')).toHaveCount(1)
+  await expect(page.locator('[data-place-id]')).toHaveCount(3)
+  expect(await page.content()).not.toContain('-17.825165')
+  expect(await page.content()).not.toContain('Fictional private address')
+  expect(await page.content()).not.toContain('Fictional private source')
+  await page.locator('[data-place-id]').first().getByRole('link',{name:'Inspect place'}).click()
+  await expect(page.getByText('Stewards only · original evidence',{exact:true})).toBeVisible()
+  await expect(page.getByText('Fictional private source',{exact:true})).toBeVisible()
+  await page.getByRole('link',{name:'← Return to map',exact:true}).click()
+  await page.getByRole('button',{name:'Fit places',exact:true}).click()
+  await page.evaluate(()=>document.fonts.ready)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  await page.screenshot({path:info.outputPath('restored-map.png'),fullPage:true})
+  expect(external).toEqual([])
+})

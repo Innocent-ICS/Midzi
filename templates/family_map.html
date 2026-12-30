@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Family places{% endblock %}
+{% block content %}
+<main class="page map-page">
+<nav class="history-back-links" aria-label="Return navigation"><a class="back" href="{{ workspace.get_absolute_url }}">← {{ workspace.name }}</a><a class="back" href="{% url 'tree' workspace.pk %}?{{ tree_query }}">← Return to {% if state.view == 'network' %}network{% else %}tree{% endif %}</a></nav>
+<h1>Family places</h1><p class="lead">Explore where family members lived, moved and are remembered. Only reviewed broad locations appear here.</p>
+<section class="sheet stack">
+<form method="post" class="map-filter" id="map-filters">{% csrf_token %}
+{% for k,v in origin_fields.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<div><label for="map-layer">Place purpose</label><select name="map_layer" id="map-layer">{% for id,name in layers %}<option value="{{ id }}"{% if state.map_layer == id %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+<div><label for="map-scope">Family scope</label><select name="map_scope" id="map-scope">{% for id,name in scope_options %}<option value="{{ id }}"{% if state.map_scope == id %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+<div><label for="map-year">End of year</label><input type="number" min="1" max="9999" inputmode="numeric" id="map-year" name="year" value="{{ state.year|default:'' }}" placeholder="All recorded"></div>
+<div><label for="map-uncertain">Uncertain dates</label><select id="map-uncertain" name="uncertain"><option value="show"{% if state.uncertain != 'hide' %} selected{% endif %}>Show</option><option value="hide"{% if state.uncertain == 'hide' %} selected{% endif %}>Hide</option></select></div>
+<div><label for="map-ref">Term perspective</label><select name="map_ref" id="map-ref"><option value="">Choose a person</option>{% for p in map_result.reference_options %}<option value="{{ p.id }}"{% if state.map_ref == p.id|stringformat:'s' %} selected{% endif %}>{{ p.name }} · {{ p.reference }}</option>{% endfor %}</select></div>
+<div><label for="map-term">Reviewed family term</label><select name="map_term" id="map-term"><option value="">All terms</option>{% for id,name in map_result.term_choices %}<option value="{{ id }}"{% if state.map_term == id %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+<div class="map-search"><label for="map-q">Find a name or place</label><input id="map-q" type="search" name="q" maxlength="100" value="{{ query }}" autocomplete="off" placeholder="Name or locality"></div>
+<button class="primary">Apply filters</button>
+</form></section>
+{% if issue %}<p class="notice" role="alert">{{ issue }}</p>{% elif map_result %}
+<section class="sheet stack coordinate-map">
+<div class="heading"><div><h2>Global coordinate map</h2><p class="meta">{{ map_result.scope_name }} · {% if state.year %}End of {{ state.year }}{% else %}All recorded{% endif %}</p></div><small>{{ map_result.total }} recorded place{{ map_result.total|pluralize }} · {{ map_result.unmapped }} unmapped</small></div>
+{% if map_result.partial %}<p class="notice" role="status">The selected family or term evidence is incomplete. These are available records only; no substitute scope.</p>{% endif %}
+{% if map_result.pin_limit %}<p class="notice">The map displays up to 400 points. The searchable list contains all returned records.</p>{% endif %}
+<div class="map-toolbar" aria-label="Map controls"><button class="quiet" type="button" data-map-action="zoom-in">Zoom in</button><button class="quiet" type="button" data-map-action="zoom-out">Zoom out</button><button class="quiet" type="button" data-map-action="fit">Fit places</button><button class="quiet" type="button" data-map-action="reset">World</button><div class="map-directions"><button type="button" class="quiet" data-map-action="left" aria-label="Pan west">←</button><button type="button" class="quiet" data-map-action="up" aria-label="Pan north">↑</button><button type="button" class="quiet" data-map-action="down" aria-label="Pan south">↓</button><button type="button" class="quiet" data-map-action="right" aria-label="Pan east">→</button></div></div>
+<div class="map-frame"><svg id="place-map" viewBox="0 0 360 180" role="group" aria-label="World latitude and longitude grid with reviewed broad-area points" data-lat="{{ state.map_lat }}" data-lon="{{ state.map_lon }}" data-zoom="{{ state.map_zoom }}" data-state-query="{{ map_query }}">
+<rect class="map-water" x="0" y="0" width="360" height="180"/>
+<defs><pattern id="map-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 H0 V30" class="map-grid-line" fill="none"/></pattern></defs>
+<rect x="0" y="0" width="360" height="180" fill="url(#map-grid)"/>
+<path class="map-axis" d="M0 90 H360 M180 0 V180"/>
+<g class="map-grid-text" id="map-grid-labels" aria-hidden="true"></g>
+{% for pin in map_result.clusters %}<a href="{{ pin.url }}" data-map-return tabindex="0" aria-label="{{ pin.people }} {% if pin.people == 1 %}person{% else %}people{% endif %} at {% if pin.mixed %}coincident broad areas{% else %}{{ pin.label }}{% endif %}; {{ pin.count }} place record{{ pin.count|pluralize }}" class="map-pin{% if map_result.selected == pin.key %} selected{% endif %}" data-pin-key="{{ pin.key }}" data-pin-x="{{ pin.x }}" data-pin-y="{{ pin.y }}"><title>{{ pin.label }} · {{ pin.people }} people</title><circle cx="{{ pin.x }}" cy="{{ pin.y }}" r="4"/><text class="map-count" x="{{ pin.x }}" y="{{ pin.y }}" dy=".35em" text-anchor="middle">{{ pin.count }}</text><text class="map-pin-label" x="{{ pin.x }}" y="{{ pin.y }}" text-anchor="middle">{% if pin.mixed %}Coincident areas{% else %}{{ pin.label }}{% endif %}</text></a>{% endfor %}
+</svg></div>
+<p class="meta" id="map-extent" aria-live="polite"></p><p class="muted">Latitude/longitude grid, not a detailed basemap. No live map provider is connected. Points mark approved broad areas, not addresses or graves. Select a point to inspect every recorded place at that coordinate.</p>
+{% if not map_result.clusters %}<p class="notice">No mapped point matches these filters. Unmapped places remain in the list.</p>{% endif %}
+</section>
+<section class="sheet stack" id="map-list"><div class="heading"><div><h2>{% if map_result.selected %}Places at selected point{% else %}Place list{% endif %}</h2><p class="meta">{{ page.paginator.count }} matching record{{ page.paginator.count|pluralize }}</p></div>{% if map_result.selected %}<a class="quiet" data-map-return href="?{{ clear_cluster_query }}">Clear point selection</a>{% endif %}</div>
+{% for row in page %}<article class="map-row" data-place-id="{{ row.id }}"><div class="map-row-copy"><strong>{{ row.location }}</strong><small>{{ row.kind_label }} · {{ row.start_label }}{% if row.kind == 'residence' %} · {{ row.state }}{% endif %}{% if row.scope_uncertain %} · Membership uncertain{% endif %}{% if row.started == 'uncertain' %} · Date uncertain{% endif %}</small><a data-map-return href="{{ row.profile_url }}">{{ row.name }}</a><small>Ref {{ row.reference }} · {% if row.cluster %}Broad map point{% else %}Unmapped{% endif %}</small></div><div class="map-row-actions"><a class="quiet" data-map-return href="{{ row.place_url }}">Inspect place</a><a class="quiet" data-map-tree href="{{ row.tree_url }}">View tree</a>{% if row.cluster %}<a class="quiet" data-map-return href="?{{ clear_cluster_query }}&amp;map_cluster={{ row.cluster|urlencode }}">Show coincident places</a>{% endif %}</div></article>
+{% empty %}<p class="muted">No permitted place records match this view.</p>{% endfor %}
+{% if page.has_other_pages %}<form method="post" class="access-actions" data-map-form>{% csrf_token %}{% for key,value in page_fields.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}<input type="hidden" name="q" value="{{ query }}">{% if page.has_previous %}<button class="quiet" name="page" value="{{ page.previous_page_number }}">Previous</button>{% endif %}<span class="meta">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<button class="quiet" name="page" value="{{ page.next_page_number }}">Next</button>{% endif %}</form>{% endif %}
+</section>
+{% endif %}
+</main><script src="/assets/place-map.js" defer></script>
+{% endblock %}

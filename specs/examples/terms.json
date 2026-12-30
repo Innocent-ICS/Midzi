@@ -1,0 +1,33 @@
+{
+  "scope": "example-family",
+  "version": 1,
+  "bases": ["birth"],
+  "definitions": {
+    "maleGrandparent": [{ "go": "parent" }, { "go": "parent", "sex": "male" }],
+    "brother": [{ "go": "parent" }, { "go": "child", "sex": "male" }],
+    "maleCousin": [{ "go": "parent" }, { "go": "parent" }, { "go": "child" }, { "go": "child", "sex": "male" }],
+    "mothersBrother": [{ "go": "parent", "role": "mother" }, { "use": "brother" }]
+  },
+  "categories": [
+    {
+      "id": "sekuru-1",
+      "label": "Sekuru",
+      "meaning": "Grandfather or a male sibling as defined by this family",
+      "branches": {
+        "A": [{ "use": "maleGrandparent" }],
+        "B": [{ "use": "maleGrandparent" }, { "use": "brother" }],
+        "C": [{ "use": "maleGrandparent" }, { "use": "maleCousin" }],
+        "D": [{ "use": "maleGrandparent" }, { "go": "recognized", "kind": "extended sibling", "sex": "male" }]
+      }
+    },
+    {
+      "id": "sekuru-2",
+      "label": "Sekuru",
+      "meaning": "Mother's brother or his son",
+      "branches": {
+        "E": [{ "use": "mothersBrother" }],
+        "F": [{ "use": "mothersBrother" }, { "go": "child", "sex": "male" }]
+      }
+    }
+  ]
+}

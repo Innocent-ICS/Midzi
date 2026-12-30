@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Family proposals{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  <div class="heading">
+    <div><h1>{% if member.is_steward %}Review proposals{% else %}My proposals{% endif %}</h1><p class="lead">A proposal changes the shared family only after a steward approves it.</p></div>
+    <a class="primary" href="{% url 'new-proposal' workspace.pk %}">{% include 'icon.html' with icon='plus' %}New proposal</a>
+  </div>
+  <div class="rows">
+    {% for proposal in proposals %}
+    <a class="row" href="{% url 'proposal' workspace.pk proposal.id %}">
+      <span class="avatar">{% include 'icon.html' with icon='tree' %}</span>
+      <span><strong>{{ proposal.label }}</strong><small>{{ proposal.status }} · Submitted {{ proposal.created_at|date:'j M Y, H:i' }}</small></span>{% include 'icon.html' with icon='right' %}
+    </a>
+    {% empty %}<div class="empty"><h2>No proposals yet</h2><p>Share something you know about your family.</p></div>{% endfor %}
+  </div>
+</main>
+{% endblock %}

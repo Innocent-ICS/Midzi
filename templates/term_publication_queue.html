@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Review family terms{% endblock %}
+{% block content %}<main class="page narrow"><a class="back" href="{% url 'terms' workspace.pk %}">← Family vocabulary</a><h1>Review family terms</h1><p class="lead">Inspect the exact definition and shared evidence before publishing.</p>
+<section class="sheet stack">{% for p in requests %}<div class="access-row"><a href="{% url 'term-publication' workspace.pk p.pk %}">{{ p.rule_snapshot.label }} · {{ p.rule_snapshot.meaning }}</a><small>{{ p.rule_snapshot.vocabulary }}</small></div>{% empty %}<p>No terms waiting for review.</p>{% endfor %}</section></main>{% endblock %}

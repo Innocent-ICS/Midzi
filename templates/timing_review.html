@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Review effective dates{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{% url 'relationship' workspace.pk relationship.pk %}">← Relationship details</a>
+<h1>Review effective dates</h1><p class="lead">Nothing changes until you confirm. Earlier accounts remain in steward history.</p>
+<section class="sheet stack"><h2>{{ summary }}</h2><p>{{ visibility }}</p>
+{% if prior %}<div><h3>Previous account (private)</h3><p>{{ prior.start.wording|default:"No original wording" }}{% if prior.start.day %} · {{ prior.start.day }}{% endif %}</p>{% if interval %}<p>{{ prior.end.wording|default:"No end wording" }}{% if prior.end.day %} · {{ prior.end.day }}{% endif %}</p>{% endif %}<p>{{ prior.source }}</p></div>{% endif %}
+<div><h3>New account (private)</h3><p>{{ data.start.wording|default:"No original wording" }}{% if data.start.day %} · {{ data.start.day }}{% endif %}</p>{% if interval %}<p>{{ data.end.wording|default:"No end wording" }}{% if data.end.day %} · {{ data.end.day }}{% endif %}</p>{% endif %}<p>{{ source }}</p></div>
+<form method="post" class="actions">{% csrf_token %}<button class="primary" name="action" value="confirm">Confirm</button><button class="quiet" name="action" value="cancel">Cancel</button></form>
+</section></main>
+{% endblock %}

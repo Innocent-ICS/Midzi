@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Family archive{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  <h1>Family archive</h1><p class="lead">Archived people and unlinked relationships are hidden from regular family views, but can be restored. Their private history remains available to stewards.</p>
+  <div class="access-actions"><a class="quiet" href="{% url 'backup' workspace.pk %}">Private backup</a><a class="quiet" href="{% url 'restore-archive' %}">Restore a private copy</a></div>
+  <div class="stack">
+    <section class="sheet"><h2>Archived people</h2>
+      {% for item in people %}<div class="access-row"><div><strong>{{ item.record.name }}</strong><small>Archived {{ item.person.archived_at|date:'j M Y' }}</small></div><div class="access-actions"><a class="quiet" href="{% url 'record-history' workspace.pk item.person.pk %}">Revision history</a><a class="quiet" href="{% url 'record-prepare' workspace.pk 'restore-person' item.person.pk %}">Restore person</a></div></div>{% empty %}<p class="muted">No archived people.</p>{% endfor %}
+    </section>
+    <section class="sheet"><h2>Unlinked relationships</h2>
+      {% for item in links %}<div class="access-row"><div><strong>{{ item.left.name }} {% if item.link.kind == 'parentage' or item.link.kind == 'care' %}→{% else %}↔{% endif %} {{ item.right.name }}</strong><small>{{ item.link.get_kind_display }}{% if item.link.start_year %} · {{ item.link.start_year }}{% endif %} · Unlinked {{ item.link.archived_at|date:'j M Y' }}</small>{% if item.last_change %}<small>{{ item.last_change.reason }} · {{ item.last_change.actor_label }}</small>{% endif %}</div><a class="quiet" href="{% url 'record-prepare' workspace.pk 'restore-link' item.link.pk %}">Restore relationship</a></div>{% empty %}<p class="muted">No unlinked relationships.</p>{% endfor %}
+    </section>
+  </div>
+</main>
+{% endblock %}

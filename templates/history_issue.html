@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{{ workspace.get_absolute_url }}">← {{ workspace.name }}</a>
+<h1>{{ title }}</h1>{% include "history_controls.html" %}
+<section class="empty" role="status">{% if history_invalid %}<h2>Choose a valid year</h2><p>Enter a whole year from 1 to 9999. No historical result was calculated.</p>{% elif history_limit %}<h2>Historical view is too large</h2><p>No partial result was returned. Return to all recorded history.</p>{% elif history_unavailable %}<h2>Focus unavailable in {{ state.year }}</h2><p>Change the year or show uncertain evidence. Your selected focus remains unchanged.</p>{% endif %}</section>
+</main>
+{% endblock %}

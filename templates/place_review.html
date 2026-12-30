@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Review place{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{{ person.get_absolute_url }}">← {{ profile.name }}</a>
+<h1>{% if archiving %}Review archive{% else %}Review place{% endif %}</h1><p class="lead">Nothing changes until you confirm. Earlier evidence remains in steward history.</p>
+<section class="sheet stack"><h2>{{ kind }} · {{ start_label }}</h2>
+{% if residence %}<p>End: {{ end_label }} · {{ data.end_state|capfirst }}</p>{% endif %}
+{% if prior %}<p class="notice">Previous account: {{ prior.original }} · Revision {{ prior.version }}. The previous review will be retained.</p>{% endif %}
+<div><h3>Stewards only</h3><p>{{ data.original }}{% if data.private_lat %} · {{ data.private_lat }}, {{ data.private_lon }}{% endif %}</p>
+<p>{{ data.start.wording }}{% if data.start.day %} · {{ data.start.day }}{% endif %}</p>{% if residence %}<p>{{ data.end.wording }}{% if data.end.day %} · {{ data.end.day }}{% endif %}</p>{% endif %}<p>{{ data.source }}</p></div>
+<div class="notice"><h3>Family view</h3>{% if archiving or data.precision == "private" %}<p>Not visible to relatives.</p>{% else %}<p>{% if data.precision == "area" %}{{ data.area }}, {% endif %}{{ data.country }} · {{ start_label }}</p>{% if data.public_lat %}<small>Broad representative point: {{ data.public_lat }}, {{ data.public_lon }}</small>{% else %}<small>No map point; searchable by the reviewed area.</small>{% endif %}{% endif %}</div>
+<form class="actions" method="post">{% csrf_token %}<button class="primary" name="action" value="confirm">Confirm</button><button class="quiet" name="action" value="cancel">Cancel</button></form>
+</section></main>
+{% endblock %}

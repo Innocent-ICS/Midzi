@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Review term exceptions{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{% url 'terms' workspace.pk %}">← Vocabulary</a><h1>Review term exceptions</h1><p class="lead">Pending requests for exact private draft versions. Approval does not publish the term.</p><section class="sheet stack">{% for e in items %}<div class="access-row"><div><a href="{% url 'term-exception' workspace.pk e.pk %}">{{ e.get_effect_display }} · {{ e.rule_snapshot.label }}</a><small>Version {{ e.draft_version }} · {{ e.author.username }}</small></div></div>{% empty %}<p>No pending requests.</p>{% endfor %}</section><section class="sheet stack"><h2>Approved exception history</h2>{% for e in history %}<div class="access-row"><div><a href="{% url 'term-exception' workspace.pk e.pk %}">{{ e.get_effect_display }} · {{ e.rule_snapshot.label }} · Version {{ e.draft_version }}</a><small>{{ e.origin_author|default:e.author.username }} · {{ e.reviewed_at|date:"j M Y" }}</small></div></div>{% empty %}<p>No approved decisions.</p>{% endfor %}</section></main>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{% if proposal %}Revise proposal{% else %}Propose a change{% endif %}{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{% url 'proposals' workspace.pk %}">{% include 'icon.html' with icon='back' %}Family proposals</a>
+  <h1>{% if proposal %}Revise proposal{% else %}Propose a change{% endif %}</h1>
+  <p class="lead">Your contribution will not change the family tree until approved. Share what you know; missing names and years are welcome.</p>
+  {% if not proposal %}
+  <nav class="proposal-tabs" aria-label="Proposal type">
+    {% for value,label in kinds %}<a class="{% if value == kind %}selected{% endif %}" {% if value == kind %}aria-current="page"{% endif %} href="?kind={{ value }}{% if anchor %}&amp;anchor={{ anchor|urlencode }}{% endif %}">{{ label }}</a>{% endfor %}
+  </nav>
+  {% if kind == 'linked_new' or kind == 'linked_existing' %}
+  <details class="sheet search-panel" {% if query %}open{% endif %}>
+    <summary>Find someone already recorded</summary>
+    <form method="post" class="stack">
+      {% csrf_token %}<input type="hidden" name="search_existing" value="1">
+      <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="anchor" value="{{ anchor }}">
+      <div><label for="existing-search">Search existing names</label><input name="q" id="existing-search" value="{{ query }}"></div><button class="quiet">Search</button>
+    </form>
+    {% if query %}<div class="stack">{% for id,label in matches %}<a href="?kind=linked_existing&amp;anchor={{ anchor|urlencode }}&amp;existing={{ id }}">{{ label }}</a>{% empty %}<p>No matching names. You can propose a new person.</p>{% endfor %}</div>{% endif %}
+  </details>
+  {% endif %}
+  {% endif %}
+  <section class="sheet">
+    <form method="post" class="stack" novalidate>
+      {% csrf_token %}
+      {% if proposal %}<input type="hidden" name="version" value="{{ proposal.version }}">{% endif %}
+      {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="proposal-form-grid">
+      {% for field in form %}
+        {% if field.is_hidden %}{{ field }}{{ field.errors }}
+        {% elif field.name == 'acknowledge_years' and not field.value and not form.death_year.errors %}{# Show only when the discrepancy is relevant. #}
+        {% elif field.name == 'placeholder' or field.name == 'acknowledge_years' %}<div class="proposal-field"><label class="check">{{ field }}{{ field.label }}</label>{{ field.errors }}</div>
+        {% else %}<div class="proposal-field field-{{ field.name }}">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}
+      {% endfor %}
+      </div>
+      <p class="muted">Sources, private notes and details about living people are reviewed by stewards, not automatically shared.</p>
+      <div class="actions"><button class="primary">{% if proposal %}Resubmit proposal{% else %}Submit proposal{% endif %}</button><a class="quiet" href="{% url 'proposals' workspace.pk %}">Cancel</a></div>
+    </form>
+  </section>
+</main>
+{% endblock %}

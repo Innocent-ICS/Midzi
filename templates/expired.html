@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Review unavailable{% endblock %}
+{% block content %}
+  <main class="page narrow">
+    <h1>Review unavailable</h1>
+    <p class="lead">This preview expired, was cancelled or has been replaced. Check your workspace before trying again.</p>
+    <a class="primary" href="{{ workspace.get_absolute_url }}">Return to workspace</a>
+  </main>
+{% endblock %}

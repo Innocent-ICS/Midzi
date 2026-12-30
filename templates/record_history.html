@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Revision history{% endblock %}
+{% block content %}
+<main class="page narrow">
+  {% if person.archived_at %}<a class="back" href="{% url 'archive' workspace.pk %}">{% include 'icon.html' with icon='back' %}Archive</a>{% else %}<a class="back" href="{{ person.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ current.name }}</a>{% endif %}
+  <h1>Revision history</h1><p class="lead">{{ current.name }} · Stewards only</p>
+  <div class="stack">
+    {% for revision in revisions %}
+      <section class="sheet stack"><div><h2>Revision {{ revision.number }}{% if forloop.first %} · Current{% endif %}</h2><small>Recorded by {{ revision.author_label }} · Approved by {{ revision.approver_label }} · {{ revision.approved_at|date:"j M Y, H:i" }}</small></div>
+        <strong>{{ revision.name }}</strong>{% include 'details.html' with fields=revision.shared %}{% include 'details.html' with fields=revision.private %}
+        {% if not forloop.first and not person.archived_at %}<a class="quiet" href="{% url 'record-prepare' workspace.pk 'restore-revision' person.pk %}?revision={{ revision.number }}">Review restore of revision {{ revision.number }}</a>{% endif %}
+      </section>
+    {% endfor %}
+    <section class="sheet"><h2>Record changes</h2>
+      {% for change in changes %}<div class="access-row"><div><strong>{{ change.action_label }}</strong><small>{{ change.actor_label }} · {{ change.created_at|date:'j M Y, H:i' }}</small><p>{{ change.reason }}</p></div></div>{% empty %}<p class="muted">No further record changes yet.</p>{% endfor %}
+    </section>
+  </div>
+</main>
+{% endblock %}

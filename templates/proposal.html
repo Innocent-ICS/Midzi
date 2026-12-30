@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Proposal{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{% url 'proposals' workspace.pk %}">{% include 'icon.html' with icon='back' %}Family proposals</a>
+  <h1>Proposal</h1>
+  <p class="lead">{{ proposal.get_status_display }} · Submitted {{ proposal.created_at|date:'j M Y, H:i' }}</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="stack">
+    <section class="sheet stack">
+      <h2>{{ proposal.get_status_display }}</h2>
+      {% if proposal.reason %}<p>{{ proposal.reason }}</p>{% endif %}
+      {% if proposal.status == 'pending' %}<p>Waiting for a steward. The accepted family tree has not changed.</p>{% endif %}
+      {% if proposal.status == 'approved' %}<p>The approved change is now in the family records.</p><a class="quiet" href="{{ workspace.get_absolute_url }}">Open family</a>{% endif %}
+      {% if is_author and proposal.revisable %}<a class="primary" href="{% url 'revise-proposal' workspace.pk proposal.pk %}">Revise proposal</a>{% endif %}
+      {% if is_author and proposal.withdrawable %}
+        <form method="post" action="{% url 'withdraw-proposal' workspace.pk proposal.pk %}">{% csrf_token %}<input type="hidden" name="version" value="{{ proposal.version }}"><button class="quiet danger">Withdraw proposal</button></form>
+      {% endif %}
+    </section>
+    {% if member.is_steward %}
+      <section class="sheet stack">
+        <h2>Review revision {{ current_revision }} · {{ kind_name }}</h2>
+        <small>Submitted by {{ submitted_by }}</small>
+        {% if old %}<div><h2>Before</h2><p>{{ old.name }}</p>{% if old.aliases %}<small>{{ old.aliases }}</small>{% endif %}</div>{% endif %}
+        {% if proposed %}<div><h2>Family view · {{ proposed.name }}</h2>{% include 'details.html' with fields=proposed.shared %}</div>
+        <div><h2>Stewards only</h2>{% include 'details.html' with fields=proposed.private %}</div>{% endif %}
+        {% if linked %}
+        <div><h2>Relationship</h2><p>{{ proposed.name|default:names.existing }} · {{ direction }} · {{ names.anchor }}</p><small>{% if union_label %}Recorded partnership: {{ union_label }} · {% endif %}Private details: {{ role }} {{ basis }} · {{ source }}</small><p class="muted">Only the broad relationship will appear to members if explicitly shared.</p></div>{% endif %}
+      </section>
+      {% if is_pending %}
+      <section class="sheet stack">
+        <h2>Review decision</h2>
+        <form method="post" action="{% url 'review-proposal' workspace.pk proposal.pk %}" class="stack">
+          {% csrf_token %}<input type="hidden" name="version" value="{{ proposal.version }}">
+          {% if proposed.inconsistent %}<label class="check"><input type="checkbox" name="acknowledge_years">Keep the recorded year discrepancy</label>{% endif %}
+          {% if linked %}<label class="check"><input type="checkbox" name="share_link">Share the broad relationship with family members{% if union_label %} ({{ union_label }}){% endif %}</label>{% endif %}
+          <button name="action" value="approve" class="primary">Approve and publish</button>
+        </form>
+        <form method="post" action="{% url 'review-proposal' workspace.pk proposal.pk %}" class="stack">
+          {% csrf_token %}<input type="hidden" name="version" value="{{ proposal.version }}">
+          <div><label for="reason">Reason visible to the contributor</label><textarea id="reason" name="reason" maxlength="500" rows="3" required></textarea></div>
+          <div class="access-actions"><button name="action" value="return" class="quiet">Request clarification</button><button name="action" value="decline" class="quiet danger">Decline proposal</button></div>
+        </form>
+      </section>
+      {% endif %}
+      <section class="sheet">
+        <h2>History</h2>
+        {% for item in history %}<div class="access-row"><div>Revision {{ item.number }}<small>{{ item.author_label }} · {{ item.created_at|date:'j M Y, H:i' }}</small></div></div>{% endfor %}
+        {% for item in decisions %}<div class="access-row"><div>{{ item.action|capfirst }}<small>{{ item.actor_label }} · {{ item.created_at|date:'j M Y, H:i' }}</small>{% if item.reason %}<p>{{ item.reason }}</p>{% endif %}</div></div>{% endfor %}
+      </section>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

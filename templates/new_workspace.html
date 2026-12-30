@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block layout %}entry{% endblock %}
+{% block title %}Create workspace{% endblock %}
+{% block content %}
+  <div class="art" aria-hidden="true"></div>
+  <main class="entry-content">
+    {% if returning %}<a class="back" href="{% url 'home' %}">{% include 'icon.html' with icon='back' %}Workspaces</a>{% endif %}
+    <h1>Name your workspace</h1>
+    <p class="lead">This is where you’ll keep your family tree. You’ll be its first steward.</p>
+    <form method="post" class="stack" novalidate>
+      {% csrf_token %}
+      <div>{{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}</div>
+      <button class="primary">Create workspace{% include 'icon.html' with icon='right' %}</button>
+    </form>
+    <p class="switch"><a href="{% url 'restore-archive' %}">Restore a private archive</a></p>
+    <p class="switch">Have an invitation? <a href="{% url 'join' %}">Join a family</a></p>
+  </main>
+  <footer class="privacy">{% include 'icon.html' with icon='lock' %} Only you have access to this workspace.</footer>
+{% endblock %}

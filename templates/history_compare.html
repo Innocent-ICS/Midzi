@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Compare family history{% endblock %}
+{% block content %}
+<main class="page narrow comparison-page">
+  <a class="back" href="{% url 'tree' workspace.pk %}?{{ origin_query }}">{% include 'icon.html' with icon='back' %}Return to {% if state.view == 'network' %}network{% else %}tree{% endif %}</a>
+  <h1>Compare family history</h1>
+  <p class="lead">See what changed between two end-of-year snapshots, using the evidence we have reviewed today.</p>
+  <section class="sheet stack">
+    <form method="get" class="history-form comparison-form">
+      {% for k,v in state.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <div><label for="compare-from">Earlier year</label><input id="compare-from" type="number" inputmode="numeric" min="1" max="9999" name="compare_from" value="{{ dates.compare_from }}" required></div>
+      <div><label for="compare-to">Later year</label><input id="compare-to" type="number" inputmode="numeric" min="1" max="9999" name="compare_to" value="{{ dates.compare_to }}" required></div>
+      <div><label for="compare-uncertain">Uncertain evidence</label><select id="compare-uncertain" name="compare_uncertain"><option value="show"{% if dates.compare_uncertain != 'hide' %} selected{% endif %}>Show</option><option value="hide"{% if dates.compare_uncertain == 'hide' %} selected{% endif %}>Hide</option></select></div>
+      <button class="primary">Compare</button>
+    </form>
+  </section>
+  {% if invalid %}<p class="notice" role="alert">Choose two valid years, with the earlier year strictly before the later year. No comparison was calculated.</p>
+  {% elif issue %}<p class="notice" role="alert">{{ issue }}</p>
+  {% elif result %}
+  <section class="sheet stack">
+    <p class="meta">{{ result.scope_name }}</p>
+    <div class="comparison-years"><a class="quiet" href="{% url 'tree' workspace.pk %}?{{ earlier_query }}" target="_blank" rel="noopener" aria-label="Open end of {{ dates.compare_from }} in a new tab">End of {{ dates.compare_from }} ↗</a><span aria-hidden="true">→</span><a class="quiet" href="{% url 'tree' workspace.pk %}?{{ later_query }}" target="_blank" rel="noopener" aria-label="Open end of {{ dates.compare_to }} in a new tab">End of {{ dates.compare_to }} ↗</a></div>
+    <div class="comparison-summary"><div><strong>{{ result.definite|length }}</strong><span>Recorded changes</span></div>{% if dates.compare_uncertain == 'show' %}<div><strong>{{ result.uncertain|length }}</strong><span>Uncertain candidates</span></div>{% endif %}</div>
+    <p class="muted">These are changes between snapshots and reviewed life or story occurrences in the interval, not a list of every intervening relationship. In a saved family, records refer to people in either dated scope; missing membership is not itself a life event.</p>
+    {% for note in result.notes %}<p class="notice" role="status">{{ note }}</p>{% endfor %}
+  </section>
+  <section class="sheet stack" aria-label="Comparison results">
+    <h2>Evidence</h2>
+    {% for row in page %}
+      <article class="comparison-row {{ row.category }}" data-comparison-kind="{{ row.kind }}" data-comparison-id="{{ row.id }}">
+        <div><span class="comparison-state">{{ row.change }}{% if row.date %} · {{ row.date }}{% endif %}</span><h3>{{ row.title }}</h3><small>{{ dates.compare_from }}: {{ row.before_label }} · {{ dates.compare_to }}: {{ row.after_label }}</small></div>
+        <a class="quiet" href="{{ row.url }}">Inspect evidence</a>
+      </article>
+    {% empty %}<p class="muted">No recorded changes match this comparison. This is not proof that nothing happened.</p>{% endfor %}
+    {% if page.has_other_pages %}<nav class="access-actions" aria-label="Result pages">{% if page.has_previous %}<a class="quiet" href="?{{ comparison_query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}<span class="meta">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="quiet" href="?{{ comparison_query }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

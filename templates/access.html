@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Manage access{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+  <h1>Manage access</h1>
+  <p class="lead">Invite relatives to your private workspace. They can see shared profiles, but only stewards can see private details or publish changes.</p>
+  {% for message in messages %}<p role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}" class="{{ message.tags }}">{{ message }}</p>{% endfor %}
+  <div class="stack">
+    <section class="sheet stack">
+      <h2>Invite a relative</h2>
+      <form method="post" class="stack" novalidate>
+        {% csrf_token %}
+        <div>{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
+        <button class="primary">Send invitation {% include 'icon.html' with icon='right' %}</button>
+      </form>
+      <small>Invitations expire after seven days. The recipient must sign in with the invited address.</small>
+      {% if local_mail %}<small>Development mode: messages go to the local test mailbox, not to real inboxes.</small>{% endif %}
+    </section>
+    <section class="sheet">
+      <h2>Members <span class="count">{{ members|length }}</span></h2>
+      {% for member in members %}
+      <div class="access-row">
+        <div><strong>{{ member.account.username }}</strong><small>{{ member.get_role_display }}{% if member.account == user %} · You{% endif %}</small></div>
+        <div class="access-actions">
+          {% if sole_steward and member.is_steward %}<small>Last steward</small>{% else %}
+          {% if member.is_steward %}<a class="quiet" href="{% url 'member-action' workspace.pk member.pk 'demote' %}">Make relative</a>
+          {% else %}<a class="quiet" href="{% url 'member-action' workspace.pk member.pk 'promote' %}">Make steward</a>{% endif %}
+          <a class="quiet danger" href="{% url 'member-action' workspace.pk member.pk 'remove' %}">Remove access</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+    <section class="sheet">
+      <h2>Invitations</h2>
+      {% for invitation in invitations %}
+        <div class="access-row">
+          <div><strong>{{ invitation.recipient }}</strong><small><span>{{ invitation.status }}</span>{% if invitation.status == 'Pending' %} · Expires {{ invitation.expires_at|date:"j M Y" }}{% endif %}</small></div>
+          {% if invitation.open %}<div class="access-actions">
+            <form method="post" action="{% url 'invitation-action' workspace.pk invitation.pk 'resend' %}">{% csrf_token %}<button class="quiet">Resend</button></form>
+            {% if invitation.status == 'Pending' %}<form method="post" action="{% url 'invitation-action' workspace.pk invitation.pk 'withdraw' %}">{% csrf_token %}<button class="quiet danger">Withdraw</button></form>{% endif %}
+          </div>{% endif %}
+        </div>
+      {% empty %}<p class="muted">No invitations yet.</p>{% endfor %}
+    </section>
+  </div>
+</main>
+{% endblock %}

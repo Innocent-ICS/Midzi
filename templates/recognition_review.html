@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Confirm recognition category{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{% url 'recognition-prepare' workspace.pk link.pk %}">← Edit category</a><h1>Review category</h1><p class="lead">No new ancestry is implied. Nothing changes until you confirm.</p>
+<section class="sheet stack"><h2>{{ from_name }} ↔ {{ to_name }}</h2><p>Previous: {% if current %}{{ current.recognition_type.name }} · {{ current.shared|yesno:"Shared,Private" }}{% else %}Not recorded{% endif %}</p><p>New: {{ data.type_name }} · {{ data.shared|yesno:"Available to shared terms,Stewards only" }}</p><p><strong>Private source:</strong> {{ data.source }}</p><form method="post" class="stack">{% csrf_token %}<button class="primary" name="action" value="confirm">Confirm category</button><button class="quiet" name="action" value="cancel">Cancel</button></form></section></main>
+{% endblock %}

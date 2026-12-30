@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block layout %}entry{% endblock %}
+{% block title %}{% if registering %}Create an account{% else %}Sign in{% endif %}{% endblock %}
+{% block content %}
+  <div class="art" aria-hidden="true"></div>
+  <main class="entry-content">
+    <h1>{% if registering %}Create your account{% else %}Welcome back{% endif %}</h1>
+    <p class="lead">{% if registering %}Start a private space for your family tree.{% else %}Sign in to your family workspace.{% endif %}</p>
+    <form method="post" class="stack" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div>
+          {{ field.label_tag }}
+          <div class="input-wrap">
+            {% if field.name == "password" %}
+              {% include 'icon.html' with icon='lock' %}
+              {{ field }}
+              <button type="button" class="reveal" aria-label="Show password" hidden>{% include 'icon.html' with icon='eye' %}</button>
+            {% else %}
+              {% include 'icon.html' with icon='email' %}
+              {{ field }}
+            {% endif %}
+          </div>
+          {% if registering and field.name == 'password' %}<small>Use at least 8 characters with a mix of letters and numbers.</small>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button class="primary">{% if registering %}Create account{% else %}Sign in{% endif %}{% include 'icon.html' with icon='right' %}</button>
+    </form>
+    <p class="switch">
+      {% if registering %}Already have an account? <a href="{% url 'sign-in' %}{% if next == '/join/' %}?next={{ next|urlencode }}{% endif %}">Sign in</a>
+      {% else %}New to Midzi? <a href="{% url 'register' %}{% if next == '/join/' %}?next={{ next|urlencode }}{% endif %}">Create an account</a>{% endif %}
+    </p>
+  </main>
+  <footer class="privacy">{% include 'icon.html' with icon='shield' %} Your family tree is private by default.</footer>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% if places or member.is_steward %}
+<section class="sheet stack"><div class="heading"><div><h2>Places</h2><p class="muted">Residences, moves and distinct recorded locations.</p><a class="quiet" href="{% url 'family-map' workspace.pk %}{% if evidence_query %}?{{ evidence_query }}{% endif %}">Explore family places</a></div>{% if member.is_steward %}<a class="quiet" href="{% url 'place-new' workspace.pk record.person_id %}">Record a place</a>{% endif %}</div>
+{% for place in places %}<div class="access-row"><div><strong>{{ place.kind_label }} · {{ place.location }}</strong><small>{{ place.start_label }}{% if place.archived %} · Archived{% endif %}{% if place.kind == "residence" %} · {{ place.state }}{% elif place.started == "uncertain" %} · Date uncertain{% endif %}</small>
+{% if place.inconsistent %}<small>Needs review · withheld from relatives</small>{% endif %}{% if member.is_steward %}<small>{{ place.shared_location|default:"Stewards only" }}</small>{% endif %}</div><a class="quiet" href="{% url 'place-detail' workspace.pk record.person_id place.id %}{% if evidence_query %}?{{ evidence_query }}{% endif %}">Inspect place</a></div>
+{% empty %}<p class="muted">No recorded places yet.</p>{% endfor %}</section>
+{% endif %}

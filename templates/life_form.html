@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Record life account{% endblock %}
+{% block content %}
+<main class="page narrow">
+<a class="back" href="{{ person.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ profile.name }}</a>
+<h1>{% if prefer %}Choose a preferred account{% else %}Record a life account{% endif %}</h1>
+<p class="lead">{% if prefer %}Choose an existing account for the timeline. All accounts and earlier decisions stay intact.{% else %}Preserve what was remembered, even if the date is uncertain. A competing account adds to the history; it does not overwrite it.{% endif %}</p>
+<section class="sheet stack">
+<form method="post" class="stack" novalidate>
+{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}
+{% if field.name == 'share' %}<label class="check">{{ field }}{{ field.label }}</label>{{ field.errors }}
+{% else %}<div>{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}
+{% endfor %}
+<p class="notice">Exact dates, source wording, and competing accounts stay with stewards. Birth and death events are private for living or unknown-status people. Portable backup is paused for families with life accounts until the expanded format is ready.</p>
+<div class="actions"><button class="primary">Review life account</button><a class="quiet" href="{{ person.get_absolute_url }}">Cancel</a></div>
+</form>
+</section>
+</main>
+{% endblock %}

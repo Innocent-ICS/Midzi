@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Family story{% endblock %}
+{% block content %}
+<main class="page narrow">{% if return_tree %}<a class="back" href="{{ return_tree }}">{% include 'icon.html' with icon='back' %}{% if return_network %}Return to network{% else %}Return to tree{% endif %}</a>{% endif %}
+  <a class="back" href="{% url 'stories' workspace.pk %}">{% include 'icon.html' with icon='back' %}Family stories</a>
+{% include "comparison_return.html" %}  <h1>{% if published %}{{ published.title }}{% else %}Story submission{% endif %}</h1>
+  <p class="meta">{{ status }}</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="stack">
+    {% if published %}<section class="sheet stack"><h2>Family view</h2><p class="lead">{{ published.date }}{% if published.uncertain %} · Order uncertain{% endif %}</p>
+      <p>{{ published.excerpt|linebreaksbr }}</p><small>{% if published.attribution %}{{ published.attribution }} · {% endif %}Recorded {% if published.recorded_year %}{{ published.recorded_year }}{% else %}date unknown{% endif %}</small>{% if published.places %}<p><strong>Places:</strong> {{ published.places }}</p>{% endif %}<h3>Linked people</h3><div class="access-actions">{% for person in published_people %}<a class="quiet" href="{% url 'profile' workspace.pk person.id %}">{{ person.name }}</a>{% endfor %}</div></section>{% endif %}
+    {% if private %}<div class="access-actions"><a class="quiet danger" href="{% url 'erase-record' workspace.pk 'story' story_id %}">Erase story</a></div>
+    <section class="sheet stack"><h2>{% include 'icon.html' with icon='lock' %} Stewards only</h2>
+      <h3>{{ private.title }}</h3><p>{{ private.narrative|linebreaksbr }}</p>
+      <dl class="details"><div><dt>Original occurrence date</dt><dd>{{ private.wording }}</dd></div><div><dt>Recorded year</dt><dd>{{ private.recorded_year|default_if_none:"Unknown" }}</dd></div><div><dt>Narrator</dt><dd>{{ private.narrator|default:"Unknown" }}</dd></div><div><dt>Source</dt><dd>{{ private.source|default:"Unknown" }}</dd></div><div><dt>Language</dt><dd>{{ private.language|default:"Unknown" }}</dd></div><div><dt>Recorded by</dt><dd>{{ private.author_label }}</dd></div></dl>
+      <h3>Linked people</h3><ul>{% for name in private_people %}<li>{{ name }}</li>{% endfor %}</ul>
+      <h3>Original linked places</h3><ul>{% for p in private_places %}<li>{{ p.wording }}</li>{% empty %}<li>Unknown</li>{% endfor %}</ul>
+      <details><summary>Revision and decision history</summary>{% for rev in history %}<p>Revision {{ rev.number }} · {{ rev.created_at|date:"j M Y" }}</p><p>{{ rev.title }} · {{ rev.wording }}</p><p>{{ rev.narrative|linebreaksbr }}</p><p>{{ rev.narrator }} · {{ rev.source }}</p><small>Recorded {{ rev.recorded_year|default_if_none:"Unknown" }} · {{ rev.author_label }}</small>{% for loc in rev.places.all %}<p>{{ loc.wording }}</p>{% endfor %}{% endfor %}{% for decision in decisions %}<p>{{ decision.action|capfirst }} · {{ decision.reason }}</p><small>{{ decision.actor_label }} · {{ decision.created_at|date:"j M Y" }}</small>{% endfor %}</details>
+    </section>
+    {% if is_pending %}
+    <section class="sheet stack"><h2>Prepare the family excerpt</h2><p><strong>Shared event date:</strong> {{ reviewed_date }} · <strong>Recorded:</strong> {{ private.recorded_year|default_if_none:"Unknown" }}</p><p class="muted">Only this reviewed title, excerpt, broad places, date precision and optional attribution will appear on linked profiles. Keep sensitive names or details out of the excerpt.</p>
+      <form method="post" action="{% url 'review-story' workspace.pk story_id %}" class="stack" novalidate>{% csrf_token %}<input type="hidden" name="version" value="{{ version }}">
+        {{ form.non_field_errors }}{% for field in form %}<div>{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
+        <button class="primary" name="action" value="approve">Approve and publish story</button><div class="actions"><button class="quiet" name="action" value="return">Return for revision</button><button class="quiet danger" name="action" value="decline">Decline story</button></div>
+      </form>
+    </section>{% endif %}
+    {% elif not published %}<section class="sheet"><p>Your account is private and not currently shared. You can see its submission status here.</p>{% if response %}<p>{{ response }}</p>{% endif %}</section>{% endif %}
+    {% if mine and can_revise %}<a class="primary" href="{% url 'revise-story' workspace.pk story_id %}">Revise story</a>{% endif %}
+    {% if mine and can_withdraw %}<form method="post" action="{% url 'withdraw-story' workspace.pk story_id %}">{% csrf_token %}<input type="hidden" name="version" value="{{ version }}"><button class="quiet danger">Withdraw submission</button></form>{% endif %}
+  </div>
+</main>
+{% endblock %}

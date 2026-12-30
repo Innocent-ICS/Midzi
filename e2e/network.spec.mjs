@@ -1,0 +1,116 @@
+import {test,expect} from '@playwright/test'
+import {randomUUID} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+
+test('MID-601 • unique network identities, parallel relationship tracks and return to tree',async({page},info)=>{
+  test.setTimeout(120000)
+  const password=randomUUID()
+  const f=JSON.parse(execFileSync('uv',['run','--locked','python','tools/seed-network-fixture.py'],{env:{...process.env,MIDZI_FIXTURE_PASSWORD:password},encoding:'utf8'}).trim().split('\n').at(-1))
+  const graph=()=>page.locator('#midzi-tree-data').textContent().then(JSON.parse)
+  const state=()=>Object.fromEntries(new URL(page.url()).searchParams)
+  const ready=()=>expect(page.locator('#tree-svg[data-ready=true]')).toBeVisible()
+  async function capture(name){
+    await page.evaluate(()=>document.fonts.ready)
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+    await page.screenshot({path:info.outputPath(name+'.png'),fullPage:true})
+  }
+  await page.goto('/sign-in/')
+  await page.getByLabel('Email address',{exact:true}).fill(f.email)
+  await page.getByLabel('Password',{exact:true}).fill(password)
+  await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  await page.goto(f.workspace+'tree/?focus='+f.focus+'&depth=2&z=1&x=23&y=-31');await ready()
+  const before=state(),old=await graph()
+  const portrait=old.nodes.find(n=>n.id===f.a).portrait_url
+  expect(portrait).toBeTruthy()
+  await expect(page.locator('[data-node-id="'+f.a+'"] image')).toHaveCount(1)
+  await page.getByRole('link',{name:'Network',exact:true}).click();await ready()
+  await expect(page.getByRole('heading',{name:'Family network'})).toBeVisible()
+  const data=await graph()
+  expect(data.nodes.filter(n=>n.id===f.ancestor)).toHaveLength(1)
+  expect(data.nodes.find(n=>n.id===f.a).portrait_url).toBe(portrait)
+  await expect(page.locator('[data-node-id="'+f.a+'"] image')).toHaveCount(1)
+  const visibleIds=await page.locator('[data-node-id]').evaluateAll(rows=>rows.map(n=>n.dataset.nodeId).sort())
+  const listIds=await page.locator('[data-tree-person]').evaluateAll(rows=>rows.map(n=>n.dataset.treePerson).sort())
+  expect(visibleIds).toEqual(listIds)
+  const lineIds=await page.locator('[data-edge-id]').evaluateAll(rows=>rows.map(n=>n.dataset.edgeId).sort())
+  expect(lineIds).toEqual(await page.locator('[data-network-edge]').evaluateAll(rows=>rows.map(n=>n.dataset.networkEdge).sort()))
+  expect(lineIds).toEqual(expect.arrayContaining([f.adopt,f.care,f.recognized]));expect(lineIds).not.toContain(f.hidden)
+  const routes=await page.locator('[data-edge-id] .edge-line').evaluateAll(rows=>rows.map(n=>n.getAttribute('d')))
+  expect(new Set(routes).size).toBe(routes.length)
+  const crossings=await page.evaluate(()=>{
+    const graph=JSON.parse(document.getElementById('midzi-tree-data').textContent)
+    const nodes=Array.from(document.querySelectorAll('[data-node-id]')).map(n=>({id:n.dataset.nodeId,x:n.transform.baseVal[0].matrix.e,y:n.transform.baseVal[0].matrix.f}))
+    let total=0
+    for(const path of document.querySelectorAll('[data-edge-id] .edge-line')){
+      const edge=graph.edges.find(e=>e.id===path.parentNode.dataset.edgeId),len=path.getTotalLength()
+      for(const n of nodes){
+        if(n.id===edge.from||n.id===edge.to)continue
+        for(let i=0;i<=100;i++){
+          const p=path.getPointAtLength(i*len/100)
+          if(Math.abs(p.x-n.x)<99&&Math.abs(p.y-n.y)<43){total++;break}
+        }
+      }
+    }return total
+  })
+  expect(crossings).toBe(0)
+  await page.getByRole('button',{name:'Fit',exact:true}).click()
+  await expect(page.locator('[data-node-id="'+f.focus+'"]')).toBeVisible()
+  await capture('network-fit')
+  const selected=page.locator('[data-network-edge="'+f.care+'"]')
+  await expect(selected).toContainText('Care')
+  await selected.getByRole('link',{name:'Inspect relationship'}).click()
+  await expect(page.locator('.relationship-divider')).toContainText('Care')
+  await page.getByRole('link',{name:'Return to network',exact:true}).click();await ready()
+  await page.getByRole('button',{name:'Zoom in',exact:true}).click()
+  await page.locator('#tree-viewport').press('ArrowLeft')
+  await expect(page.locator('#tree-svg')).toBeVisible()
+  await capture('network-detail-list')
+  await page.getByRole('link',{name:'Family tree',exact:true}).click();await ready()
+  for(const k of ['focus','depth','z','x','y'])expect(state()[k]).toBe(before[k])
+  await capture('returned-tree')
+})
+
+test('MID-602 • exact alternate routes, filtered edges and adjacency agree',async({page},info)=>{
+  test.setTimeout(120000)
+  const password=randomUUID()
+  const f=JSON.parse(execFileSync('uv',['run','--locked','python','tools/seed-network-fixture.py'],{env:{...process.env,MIDZI_FIXTURE_PASSWORD:password},encoding:'utf8'}).trim().split('\n').at(-1))
+  const graph=()=>page.locator('#midzi-tree-data').textContent().then(JSON.parse)
+  async function capture(name){
+    await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+    await page.screenshot({path:info.outputPath(name+'.png'),fullPage:true})
+  }
+  await page.goto('/sign-in/')
+  await page.getByLabel('Email address',{exact:true}).fill(f.email)
+  await page.getByLabel('Password',{exact:true}).fill(password)
+  await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  await page.goto(f.workspace+'tree/?view=network&focus='+f.focus+'&depth=2')
+  await page.locator('.network-route-control summary').click()
+  await page.getByLabel('From',{exact:true}).selectOption(f.focus)
+  await page.getByLabel('To',{exact:true}).selectOption(f.a)
+  await page.getByRole('button',{name:'Find routes in view',exact:true}).click()
+  await expect(page.locator('#tree-svg[data-ready=true]')).toBeVisible()
+  const route=page.locator('.network-route-option').filter({hasText:'Ref '+f.care.slice(0,8)})
+  await expect(route).toHaveCount(1)
+  if(!(await route.evaluate(e=>e.open)))await route.locator('summary').click()
+  const highlight=route.getByRole('link',{name:/Highlight route/})
+  if(await highlight.count())await highlight.click()
+  await expect(page.locator('#tree-svg[data-ready=true]')).toBeVisible()
+  expect((await graph()).highlight.edges).toEqual([f.care])
+  await expect(page.locator('[data-edge-id="'+f.care+'"]')).toHaveClass(/route-active/)
+  await expect(page.locator('[data-network-edge="'+f.care+'"]')).toHaveClass(/highlighted/)
+  await page.getByRole('button',{name:'Fit evidence',exact:true}).click()
+  await expect(page.locator('[data-edge-id="'+f.care+'"]')).toBeVisible()
+  await capture('highlighted-care')
+  const adjacency=page.locator('[data-tree-person="'+f.a+'"] .network-adjacency')
+  await adjacency.locator('summary').click()
+  await expect(adjacency.locator('[data-adjacent-edge="'+f.care+'"]')).toHaveClass(/highlighted/)
+  await page.locator('.network-filter summary').click()
+  await page.getByLabel('Care',{exact:true}).uncheck()
+  await page.getByRole('button',{name:'Apply relationship filters',exact:true}).click()
+  await expect(page.getByText(/Selected route is no longer available/)).toBeVisible()
+  await expect(page.locator('[data-edge-id="'+f.care+'"]')).toHaveCount(0)
+  await expect(page.locator('[data-network-edge="'+f.care+'"]')).toHaveCount(0)
+  await expect(page.locator('[data-adjacent-edge="'+f.care+'"]')).toHaveCount(0)
+  expect((await graph()).highlight.edges).toEqual([])
+  await capture('filtered-out-route')
+})

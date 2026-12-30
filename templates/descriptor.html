@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Reported descriptor{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{% url 'profile' workspace.pk person.person_id %}">← {{ person.name }}</a><h1>Reported descriptor</h1>
+<p class="lead">This is a separately reported sex descriptor for family term rules, not an inferred identity or parent role. Keep it private unless sharing is appropriate.</p>
+<form method="post" class="sheet stack">{% csrf_token %}{{ form.as_p }}<button class="primary">Review descriptor</button></form>
+{% if history %}<section class="sheet stack"><h2>Stewards only · history</h2>{% for r in history %}<div class="access-row"><div><strong>{{ r.get_value_display }} · {{ r.shared|yesno:"Shared,Private" }}</strong><p>{{ r.source }}</p><small>{{ r.origin_actor|default:r.actor.username }} · {{ r.created_at|date:"j M Y" }}</small></div></div>{% endfor %}</section>{% endif %}</main>
+{% endblock %}

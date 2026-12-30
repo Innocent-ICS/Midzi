@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{% if place %}Correct place{% else %}Record a place{% endif %}{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{{ person.get_absolute_url }}">← {{ profile.name }}</a>
+<h1>{% if place %}Correct a place{% else %}Record a place{% endif %}</h1>
+<p class="lead">Record what is known, without guessing. A residence, move, death place, burial and memorial are different accounts.</p>
+<form class="sheet stack" method="post" novalidate id="place-form">{% csrf_token %}{{ form.non_field_errors }}
+<div>{{ form.kind.label_tag }}{{ form.kind }}{{ form.kind.errors }}</div>
+<h2>Original evidence</h2><p class="muted">Only stewards see the original locality, precise coordinates, exact dates and sources.</p>
+<div>{{ form.original.label_tag }}{{ form.original }}{{ form.original.errors }}</div>
+<details><summary>Private coordinates (optional)</summary><div class="place-fields"><div>{{ form.private_lat.label_tag }}{{ form.private_lat }}{{ form.private_lat.errors }}</div><div>{{ form.private_lon.label_tag }}{{ form.private_lon }}{{ form.private_lon.errors }}</div></div></details>
+<h2>When</h2>
+<div class="place-fields">{% for field in form %}{% if field.name|slice:":6" == "start_" %}<div data-place-date="{{ field.name }}"{% if field.name == "start_wording" %} class="place-wide"{% endif %}>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>
+<section id="place-end" class="stack"><h3>Residence end</h3><p class="muted">An unknown ending is not the same as ongoing. Leave other place purposes without an end.</p>
+<div class="place-fields">{% for field in form %}{% if field.name|slice:":4" == "end_" %}<div data-place-date="{{ field.name }}"{% if field.name == "end_wording" %} class="place-wide"{% endif %}>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div></section>
+<div>{{ form.source.label_tag }}{{ form.source }}{{ form.source.errors }}</div>
+<h2>What family may see</h2><p class="muted">Private by default. Enter a separate country or broad-area label. Do not include addresses or grave details.</p>
+<div>{{ form.precision.label_tag }}{{ form.precision }}{{ form.precision.errors }}</div>
+<div data-place-sharing="country">{{ form.country.label_tag }}{{ form.country }}{{ form.country.errors }}</div>
+<div data-place-sharing="area">{{ form.area.label_tag }}{{ form.area }}{{ form.area.errors }}</div>
+<details data-place-sharing="area" class="stack"{% if form.public_lat.value or form.public_lon.value or form.public_lat.errors or form.public_lon.errors %} open{% endif %}><summary>Broad map point (optional)</summary><p class="muted">Provide a separate approximate area centre, at most one decimal place. Leave blank for an unmapped but searchable place.</p><div class="place-fields"><div>{{ form.public_lat.label_tag }}{{ form.public_lat }}{{ form.public_lat.errors }}</div><div>{{ form.public_lon.label_tag }}{{ form.public_lon }}{{ form.public_lon.errors }}</div></div>
+<label class="check">{{ form.confirmed_area }}{{ form.confirmed_area.label }}</label>{{ form.confirmed_area.errors }}</details>
+<div class="actions"><button class="primary">Review place</button><a class="quiet" href="{{ person.get_absolute_url }}">Cancel</a></div>
+</form></main><script src="/assets/place-form.js" defer></script>
+{% endblock %}

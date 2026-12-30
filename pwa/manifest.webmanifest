@@ -1,0 +1,16 @@
+{
+  "name": "Midzi Family Tree",
+  "short_name": "Midzi",
+  "description": "Keep your family tree and its sources together.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#1c4938",
+  "background_color": "#faf9f4",
+  "icons": [
+    {"src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

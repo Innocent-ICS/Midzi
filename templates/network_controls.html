@@ -1,0 +1,21 @@
+<section class="sheet network-controls stack">
+  <details{% if state.net_types != None %} open{% endif %} class="network-filter"><summary><strong>Relationship filters</strong><span class="meta">{% if network_controls.hidden_links %}{{ network_controls.hidden_links }} hidden{% else %}All displayed links{% endif %}</span><span class="network-disclosure" aria-hidden="true"></span></summary>
+    <form method="get" data-network-form class="stack">
+      {% for key,value in state.items %}{% if key != "net_types" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}<input type="hidden" name="net_filter" value="1">
+      <p class="muted">Filter the displayed links, not family membership. Undisclosed parentage is never interpreted as a specific basis.</p>
+      <div class="network-filter-options">{% for t in network_controls.types %}<label class="check"><input type="checkbox" name="net_type" value="{{ t.id }}"{% if t.selected %} checked{% endif %}>{{ t.label }}</label>{% endfor %}</div>
+      <button class="primary">Apply relationship filters</button>
+    </form>
+  </details>
+  {% if network_controls.hidden_joins %}<p class="notice" role="status">{{ network_controls.hidden_joins }} selected join hidden by the current filters. The original combined family is unchanged.</p>{% endif %}
+  <details{% if state.net_to and not network_controls.selected_route %} open{% endif %} class="network-route-control"><summary><strong>Trace a connection</strong><span class="meta">Within this view</span><span class="network-disclosure" aria-hidden="true"></span></summary>
+    <form method="get" data-network-form class="stack">
+      {% for key,value in state.items %}{% if key != "net_from" and key != "net_to" and key != "net_route" and key != "net_term" and key != "net_target" and key != "net_family" and key != "net_proof" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+      <div class="network-endpoints"><div><label for="network-from">From</label><select id="network-from" name="net_from" required>{% for n in graph.nodes %}<option value="{{ n.id }}"{% if n.id == network_controls.start %} selected{% endif %}>{{ n.name }} · {{ n.reference }}</option>{% endfor %}</select></div>
+      <div><label for="network-to">To</label><select id="network-to" name="net_to" required><option value="">Choose a person</option>{% for n in graph.nodes %}<option value="{{ n.id }}"{% if n.id == network_controls.target %} selected{% endif %}>{{ n.name }} · {{ n.reference }}</option>{% endfor %}</select></div></div>
+      <p class="muted">Compare up to 12 simple routes of at most 8 recorded steps, using only the displayed, filtered links. Expand the network to search farther.</p>
+      <button class="primary">Find routes in view</button>
+    </form>
+  </details>
+  {% if network_controls.route_status or network_controls.term_status %}<div class="network-evidence-banner"><strong>{% if graph.highlight.kind == "term" %}Term evidence highlighted{% elif graph.highlight.kind == "route" %}Connection route highlighted{% elif graph.highlight.kind == "direct" %}Reviewed inclusion highlighted{% else %}Evidence results{% endif %}</strong><a class="quiet" href="#network-evidence-results">Inspect evidence</a></div>{% endif %}
+</section>

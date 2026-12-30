@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Life evidence{% endblock %}
+{% block content %}
+<main class="page narrow"><nav class="history-back-links" aria-label="Return navigation">
+{% if return_tree %}<a class="back" href="{{ return_tree }}">{% include 'icon.html' with icon='back' %}{% if return_network %}Return to network{% else %}Return to tree{% endif %}</a>{% endif %}
+{% include "comparison_return.html" %}<a class="back" href="{% url 'profile' workspace.pk record.person_id %}{% if source_query %}?{{ source_query }}{% endif %}#life-event-{{ item.id }}">← Return to profile</a>
+</nav><h1>{{ item.kind }} evidence</h1><p class="lead">Current reviewed account and permitted evidence.</p>
+{% if history_active %}<p class="notice">End of {{ state.year }} · {% if item.historical_state == "excluded" %}Occurrence after this year{% elif item.historical_state == "uncertain" %}Occurrence uncertain{% else %}Occurrence by this year{% endif %}. Current reviewed record is shown.</p>{% endif %}
+<section class="sheet stack">{% include "life_item.html" with event_detail=True %}</section></main>
+{% endblock %}

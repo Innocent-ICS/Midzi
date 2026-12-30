@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Review relationship{% endblock %}
+{% block content %}
+<main class="page narrow"><a class="back" href="{% if editing %}{% url 'connection-context' workspace.pk editing %}{% else %}{% url 'new-connection' workspace.pk %}?anchor={{ data.anchor }}{% endif %}">{% include 'icon.html' with icon='back' %}Edit relationship</a>
+<h1>Review relationship</h1><p class="lead">Confirm the recorded {{ kind|lower }}. {% if editing %}This updates the existing link with new context and retains its earlier evidence.{% else %}This does not create or infer any other relationship.{% endif %}</p>
+<section class="sheet stack"><h2>Family view</h2><p>{{ first }} {% if data.kind == 'adoption' or data.kind == 'care' %}→{% else %}↔{% endif %} {{ second }}</p>
+{% if data.shared %}<p>{{ shared_type }}{% if data.basis_shared %} · Adoptive basis{% endif %}</p>{% if period and data.period_shared %}<p>{{ period }}</p>{% endif %}{% if data.public_context %}<p>{{ data.public_context }}</p>{% endif %}{% else %}<p>Stewards only. Family members will not see this link.</p>{% endif %}
+<h2>Stewards only · supplied evidence</h2><dl class="details"><div><dt>Recorded type</dt><dd>{{ kind }}</dd></div><div><dt>{% if editing %}Additional source{% else %}Source{% endif %}</dt><dd>{{ data.source }}</dd></div>
+{% if data.adoption_origin %}<div><dt>Adoption origin</dt><dd>{{ data.adoption_origin|capfirst }}</dd></div>{% endif %}
+{% if data.parent_role %}<div><dt>Reported parent role</dt><dd>{{ data.parent_role|capfirst }}</dd></div>{% endif %}
+{% if data.union_kind %}<div><dt>Union type</dt><dd>{{ data.union_kind|capfirst }}</dd></div>{% endif %}
+{% if data.care_kind %}<div><dt>Care type</dt><dd>{{ data.care_kind|capfirst }}</dd></div>{% endif %}
+{% if period %}<div><dt>Period</dt><dd>{{ period }}</dd></div>{% endif %}
+{% if data.recognized_label %}<div><dt>Original family term</dt><dd>{{ data.recognized_label }}</dd></div><div><dt>Recognition scope</dt><dd>{{ data.recognition_scope }}</dd></div>{% endif %}
+{% if data.private_context %}<div><dt>Reported context</dt><dd>{{ data.private_context }}</dd></div>{% endif %}</dl>
+<form method="post" class="actions">{% csrf_token %}<button name="action" value="confirm" class="primary">Confirm relationship</button><button name="action" value="cancel" class="quiet">Cancel</button></form></section></main>
+{% endblock %}

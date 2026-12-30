@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Review unavailable{% endblock %}
+{% block content %}
+<main class="page narrow"><h1>Review unavailable</h1><p class="lead error" role="alert">{{ error }}</p><a class="primary" href="{{ workspace.get_absolute_url }}">Return to family</a><a class="quiet" href="{% url 'archive' workspace.pk %}">Open archive</a></main>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}{% if operation %}Review profile{% else %}Profile{% endif %}{% endblock %}
+{% block content %}
+  <main class="page narrow">
+    {% if operation %}
+      <a class="back" href="{% url 'new-person' workspace.pk %}?edit={{ operation }}">{% include 'icon.html' with icon='back' %}Edit details</a>
+      <h1>Review profile</h1>
+      <p class="lead">Check what family members will see before you save.</p>
+    {% else %}
+      {% if return_family %}<a class="back" href="{{ return_family }}">← Return to family list</a>{% endif %}{% if return_path %}<a class="back" href="{{ return_path }}">{% include 'icon.html' with icon='back' %}Return to connection paths</a>{% endif %}{% if return_tree %}<a class="back" href="{{ return_tree }}">{% include 'icon.html' with icon='back' %}{% if return_network %}Return to network{% else %}Return to tree{% endif %}</a>{% endif %}
+      <a class="back" href="{{ workspace.get_absolute_url }}">{% include 'icon.html' with icon='back' %}{{ workspace.name }}</a>
+    {% endif %}
+{% include "comparison_return.html" %}
+      {% include "map_return.html" %}    {% for message in messages %}<p class="success" role="status">{% include 'icon.html' with icon='check' %}{{ message }}</p>{% endfor %}
+    {% if not operation %}{% include "history_controls.html" %}{% if historical_unavailable %}<p class="notice">Not in this dated view. Current authorized profile details remain available; no historical connections or events are inferred.</p>{% elif historical_status %}<p class="notice">End of {{ state.year }} · {{ historical_status.status }}{% if historical_status.historical_presence == "uncertain" %} · Existence uncertain{% endif %}</p>{% endif %}{% endif %}
+    <div class="stack">
+      <section class="sheet">
+        <div class="person">
+          {% if operation %}<span aria-hidden="true" class="avatar">{{ record.initials }}</span>{% else %}{% include "avatar.html" with person=avatar_person %}{% endif %}
+          {% if operation %}<h2>{{ record.name }}</h2>{% else %}<h1>{{ record.name }}</h1>{% endif %}
+        </div>
+        {% if not operation %}<div class="access-actions"><a class="quiet" href="{% url 'portraits' workspace.pk record.person_id %}">Portraits</a></div>{% endif %}
+        <h2 class="section-title">{% include 'icon.html' with icon='group' %}{% if history_active %}Current family record{% else %}Family view{% endif %}</h2>
+        {% if operation %}{% include 'details.html' with fields=record.shared %}{% else %}{% include 'details.html' with fields=shared_details %}{% endif %}
+      </section>
+      {% if operation or member.is_steward %}<section class="sheet">
+        <h2 class="section-title">{% include 'icon.html' with icon='lock' %}Stewards only</h2>
+        {% include 'details.html' with fields=record.private %}
+        {% if not operation %}
+          <div class="access-actions"><a class="quiet" href="{% url 'record-prepare' workspace.pk 'correct' record.person_id %}">Correct profile</a><a class="quiet" href="{% url 'record-history' workspace.pk record.person_id %}">Revision history</a><a class="quiet" href="{% url 'descriptor-prepare' workspace.pk record.person_id %}">Review reported descriptor</a><a class="quiet danger" href="{% url 'record-prepare' workspace.pk 'archive-person' record.person_id %}">Archive person</a></div>
+          <div class="byline">Revision {{ record.number }} · Approved by {{ record.approver_label }}<br>
+            <time datetime="{{ record.approved_at|date:'c' }}">{{ record.approved_at|date:"j M Y, H:i" }} UTC</time>
+          </div>
+        {% endif %}
+      </section>
+      {% endif %}
+      {% if not operation %}
+        {% if group_revision %}<section class="sheet stack"><h2>Combined family</h2><a href="{% url 'group-detail' workspace.pk group_revision.group_id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ group_revision.name }}</a><div class="group-badges">{% for f in group_families %}<a class="group-chip" href="{% url 'selection-detail' workspace.pk f.id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ f.name }}</a>{% empty %}<p>Not found in this combined view. <a href="{% url 'tree' workspace.pk %}?focus={{ record.person_id }}{% if history_query %}&amp;{{ history_query }}{% endif %}">Reveal in full workspace</a></p>{% endfor %}</div><p class="muted">Original families retain their own vocabularies.</p>{% if group_incomplete %}<p class="notice">Group membership or joins are incomplete.</p>{% endif %}</section>{% endif %}
+        {% if selection_revision %}<p class="notice"><a href="{% url 'selection-detail' workspace.pk selection_revision.selection_id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ selection_revision.name }}</a>{% if not in_selection %} · Not found in this selection. <a href="{% url 'tree' workspace.pk %}?focus={{ record.person_id }}{% if history_query %}&amp;{{ history_query }}{% endif %}">Reveal in full workspace</a>{% endif %}</p>{% endif %}
+        {% include "term_scope.html" %}
+        {% if term_scope.edition or term_scope.group_rows %}<section class="sheet stack"><h2>Family terms</h2>{% for term in term_labels %}<div class="term-label-profile"><strong>{{ term.label }} · {{ term.meaning }}{% if term.uncertain %} · Date uncertain{% endif %}</strong><small>{% if term.family %}{% include "group_term_provenance.html" %} · {% else %}Version {{ term.version }} · {% endif %}{{ term.proofs }} evidence route{{ term.proofs|pluralize }}{% if term.direct %} · Reviewed inclusion{% endif %}</small><a class="quiet" href="{% if term.proof_url %}{{ term.proof_url }}{% else %}{% url 'term-publication' workspace.pk term.id %}?focus={{ term_scope.focus_id }}{% if term.family %}&amp;group={{ state.group }}&amp;family={{ term.family_id }}&amp;edition={{ term.edition_id }}{% elif state.selection %}&amp;selection={{ state.selection }}{% endif %}{% if history_query %}&amp;{{ history_query }}{% endif %}{% if state.z %}&amp;z={{ state.z }}{% endif %}{% if state.x != None %}&amp;x={{ state.x }}{% endif %}{% if state.y != None %}&amp;y={{ state.y }}{% endif %}#match-{{ record.person_id }}{% endif %}">Why this term?</a></div>{% empty %}<p>No matching terms found in shared records.</p>{% endfor %}</section>{% endif %}
+        {% include "life_timeline.html" %}
+        {% include "place_list_profile.html" %}
+        <section class="sheet">
+          <div class="heading connection-heading"><h2>Family connections</h2><a class="quiet" href="{% url 'tree' workspace.pk %}?focus={{ record.person_id }}{% if history_query %}&amp;{{ history_query }}{% endif %}{% if selection_revision and in_selection %}&amp;selection={{ state.selection }}{% endif %}{% if group_revision and group_families %}&amp;group={{ state.group }}{% endif %}{% if state.edition %}&amp;edition={{ state.edition }}{% endif %}">View tree</a></div><div class="access-actions"><a class="quiet" href="{% url 'connection-paths' workspace.pk %}?path_from={{ record.person_id }}{% if tree_query %}&amp;{{ tree_query }}{% endif %}">Find a connection</a><a class="quiet" href="{% url 'family-list' workspace.pk %}?family_focus={{ record.person_id }}{% if tree_query %}&amp;{{ tree_query }}{% endif %}">Browse family relatives</a><a class="quiet" href="{% url 'term-new' workspace.pk %}?focus={{ record.person_id }}">Build a family term</a></div>
+          {% for relative in relatives %}
+            <div class="connection-row">
+              <div class="connection-main">{% include "avatar.html" with person=relative %}<div>
+                <a href="{% url 'profile' workspace.pk relative.id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ relative.name }}</a>
+                <small>{{ relative.label }}{% if history_active %} · {{ relative.status }}{% endif %}</small>
+              </div></div>
+              {% for evidence in relative.evidence %}
+                <div class="connection-evidence"><a class="quiet" href="{% url 'relationship' workspace.pk evidence.id %}{% if evidence_query %}?{{ evidence_query }}{% endif %}">Inspect {{ evidence.label|lower }} link</a>
+                {% if member.is_steward %}<small>{{ evidence.role }} {{ evidence.basis }} · {{ evidence.source }}</small>{% elif evidence.public_basis %}<small>{{ evidence.public_basis|capfirst }} basis</small>{% endif %}{% if evidence.period %}<small>{{ evidence.period }}</small>{% endif %}{% if evidence.uncertain %}<small>Date uncertain</small>{% endif %}</div>
+              {% endfor %}
+              {% if relative.shared_parents %}<small>Shared parent{% if relative.shared_parents|length > 1 %}s{% endif %}: {% for parent in relative.shared_parents %}<a href="{% url 'profile' workspace.pk parent.id %}{% if tree_query %}?{{ tree_query }}{% endif %}">{{ parent.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}
+            </div>
+          {% empty %}<p class="muted">No recorded connections yet.</p>{% endfor %}
+          <div class="access-actions">
+            <a class="quiet" href="{% url 'new-proposal' workspace.pk %}?kind=linked_new&amp;anchor={{ record.person_id }}">Propose a relative</a>
+            <a class="quiet" href="{% url 'new-proposal' workspace.pk %}?kind=linked_existing&amp;anchor={{ record.person_id }}">Connect existing people</a>{% if member.is_steward %}<a class="quiet" href="{% url 'new-connection' workspace.pk %}?anchor={{ record.person_id }}">Record relationship details</a>{% endif %}
+            <a class="quiet" href="{% url 'new-proposal' workspace.pk %}?kind=correction&amp;anchor={{ record.person_id }}">Propose a correction</a>
+          </div>
+        </section>
+      {% endif %}
+      {% if operation %}
+        <form method="post" class="stack">
+          {% csrf_token %}
+          {% if record.inconsistent %}<label class="check"><input type="checkbox" name="acknowledge">Keep this account even though the death year precedes the birth year.</label>{% endif %}
+          {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+          <div class="actions">
+            <button name="action" value="confirm" class="primary">{% include 'icon.html' with icon='check' %}Confirm and save</button>
+            <button name="action" value="cancel" class="quiet">Cancel</button>
+          </div>
+        </form>
+      {% elif record.inconsistent %}<p class="error">The recorded death year precedes the birth year.</p>{% endif %}
+    </div>
+  </main>
+{% endblock %}
